@@ -615,6 +615,61 @@ class SkynetRepository(
     }
 
     suspend fun syncPendingTicket(workspace: TeamWorkspace, pending: PendingCapturedTicket): Result<Unit> {
+        if (pending.feedbackRating in 1..5) {
+            val path = "workspaces/${workspace.id}/tickets"
+            return try {
+                requireSession()
+                val tickets = db.collection("workspaces").document(workspace.id)
+                    .collection("tickets")
+                    .whereEqualTo("status", TicketStatus.RESOLVED.name)
+                    .get()
+                    .await()
+                val ticket = tickets.documents.firstOrNull { doc ->
+                    (doc.getLong("customerRating") ?: 0L) == 0L &&
+                    (doc.getString("customerName")?.trim().equals(pending.customerName.trim(), ignoreCase = true) ||
+                        pending.customerPhone.isNotBlank() &&
+                        doc.getString("customerPhone")?.trim() == pending.customerPhone.trim())
+                }
+                if (ticket == null) return Result.success(Unit)
+
+                val memberId = ticket.getString("assignedMemberId").orEmpty()
+                val batch = db.batch()
+                batch.update(
+                    ticket.reference,
+                    mapOf(
+                        "customerRating" to pending.feedbackRating.toLong(),
+                        "customerFeedback" to "WhatsApp রেটিং",
+                        "feedbackAt" to FieldValue.serverTimestamp(),
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    )
+                )
+                if (memberId.isNotBlank()) {
+                    val memberRef = db.collection("workspaces").document(workspace.id)
+                        .collection("team_members").document(memberId)
+                    val memberSnap = memberRef.get().await()
+                    val oldCount = memberSnap.getLong("ratingCount") ?: 0L
+                    val oldTotal = memberSnap.getLong("ratingTotal") ?: 0L
+                    val newCount = oldCount + 1L
+                    val newTotal = oldTotal + pending.feedbackRating
+                    batch.update(
+                        memberRef,
+                        mapOf(
+                            "ratingCount" to newCount,
+                            "ratingTotal" to newTotal,
+                            "ratingAverage" to newTotal.toDouble() / newCount.toDouble(),
+                            "updatedAt" to FieldValue.serverTimestamp()
+                        )
+                    )
+                }
+                batch.commit().await()
+                Result.success(Unit)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                handleFirestoreError(e, OperationType.UPDATE, path)
+                Result.failure(e)
+            }
+        }
         return createTicket(
             workspace = workspace,
             customerName = pending.customerName,

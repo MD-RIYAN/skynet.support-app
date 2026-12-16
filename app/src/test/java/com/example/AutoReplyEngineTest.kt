@@ -72,6 +72,13 @@ class AutoReplyEngineTest {
     }
 
     @Test
+    fun numericFeedbackIsCapturedAsRating() {
+        val decision = AutoReplyEngine.evaluateMessage("সুমি", "5", defaultConfig)
+        assertEquals(5, decision.capturedFeedbackRating)
+        assertTrue(decision.replyText.contains("৫ স্টার"))
+    }
+
+    @Test
     fun longFreeTextUsesAiFallbackButKeywordAndGreetingDoNot() {
         assertTrue(AutoReplyEngine.evaluateMessage("রাহিম", "আমার বাসায় কি আপনাদের লাইন আছে জানতে চাই", defaultConfig).useAiFallback)
         assertEquals(false, AutoReplyEngine.evaluateMessage("রাহিম", "Hi", defaultConfig).useAiFallback)

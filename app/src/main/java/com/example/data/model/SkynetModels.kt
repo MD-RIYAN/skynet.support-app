@@ -63,6 +63,9 @@ data class TeamMember(
     val photoUrl: String = "",
     val whatsappNumber: String = "",
     val facebookPageUrl: String = "",
+    val ratingAverage: Double = 0.0,
+    val ratingCount: Long = 0L,
+    val ratingTotal: Long = 0L,
     val area: String = "",
     val role: String = MemberRole.TECHNICIAN.name,
     val active: Boolean = true,
@@ -136,6 +139,9 @@ data class SupportTicket(
     val assignedMemberId: String = "",
     val assignedMemberName: String = "",
     val assignedMemberEmail: String = "",
+    val customerRating: Long = 0L,
+    val customerFeedback: String = "",
+    @ServerTimestamp val feedbackAt: Timestamp? = null,
     @ServerTimestamp val createdAt: Timestamp? = null,
     @ServerTimestamp val updatedAt: Timestamp? = null
 )
@@ -176,7 +182,8 @@ data class PendingCapturedTicket(
     val area: String,
     val issueSummary: String,
     val category: String,
-    val timestampMillis: Long
+    val timestampMillis: Long,
+    val feedbackRating: Int = 0
 )
 
 data class AutoReplyLogEntry(

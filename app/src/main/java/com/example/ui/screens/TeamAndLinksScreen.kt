@@ -260,6 +260,13 @@ fun TeamAndLinksScreen(
                             style = MaterialTheme.typography.labelMedium,
                             color = if (activeTickets > 0) MaterialTheme.colorScheme.primary else SkynetEmerald
                         )
+                        if (member.ratingCount > 0L) {
+                            Text(
+                                text = "কাস্টমার রেটিং: ${"%.1f".format(java.util.Locale("bn", "BD"), member.ratingAverage)} / ৫ (${member.ratingCount}টি)",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
                     }
 
                     Row {

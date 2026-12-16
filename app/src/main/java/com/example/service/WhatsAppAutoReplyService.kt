@@ -13,6 +13,7 @@ import android.util.Log
 import com.example.data.local.AutoReplyLocalStore
 import com.example.data.model.AutoReplyLogEntry
 import com.example.data.model.PendingCapturedTicket
+import com.example.data.model.TicketCategory
 import java.util.UUID
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
@@ -117,6 +118,20 @@ class WhatsAppAutoReplyService : NotificationListenerService() {
                         issueSummary = decision.capturedSummary.take(500),
                         category = decision.capturedTicketCategory.name,
                         timestampMillis = now
+                    )
+                )
+            }
+            if (decision.capturedFeedbackRating != null) {
+                localStore.enqueuePendingTicket(
+                    PendingCapturedTicket(
+                        id = UUID.randomUUID().toString(),
+                        customerName = senderName.take(80),
+                        customerPhone = extractPhoneFromText("$senderName $messageText"),
+                        area = "",
+                        issueSummary = "কাস্টমার ফিডব্যাক রেটিং",
+                        category = TicketCategory.ISSUE.name,
+                        timestampMillis = now,
+                        feedbackRating = decision.capturedFeedbackRating
                     )
                 )
             }

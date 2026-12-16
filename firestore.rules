@@ -198,7 +198,7 @@ service cloud.firestore {
                              incoming().ownerUid == existing().ownerUid &&
                              incoming().createdAt == existing().createdAt &&
                              isValidTeamMember(incoming(), workspaceId) &&
-                             incoming().diff(existing()).affectedKeys().hasOnly(['memberEmails', 'name', 'phone', 'email', 'loginEmail', 'photoUrl', 'whatsappNumber', 'facebookPageUrl', 'area', 'role', 'active', 'updatedAt'])
+                             incoming().diff(existing()).affectedKeys().hasOnly(['memberEmails', 'name', 'phone', 'email', 'loginEmail', 'photoUrl', 'whatsappNumber', 'facebookPageUrl', 'area', 'role', 'active', 'ratingAverage', 'ratingCount', 'ratingTotal', 'updatedAt'])
                            )
                            ||
                            (
@@ -208,7 +208,13 @@ service cloud.firestore {
                              incoming().ownerUid == existing().ownerUid &&
                              incoming().createdAt == existing().createdAt &&
                              (userEmail() == existing().email || userEmail() == existing().loginEmail) &&
-                             incoming().diff(existing()).affectedKeys().hasOnly(['name', 'phone', 'area', 'whatsappNumber', 'facebookPageUrl', 'photoUrl', 'updatedAt'])
+                             incoming().diff(existing()).affectedKeys().hasOnly(['name', 'phone', 'area', 'whatsappNumber', 'facebookPageUrl', 'photoUrl', 'ratingAverage', 'ratingCount', 'ratingTotal', 'updatedAt'])
+                           )
+                           ||
+                           (
+                             isSignedIn() &&
+                             isDocMember(incoming()) &&
+                             incoming().diff(existing()).affectedKeys().hasOnly(['ratingAverage', 'ratingCount', 'ratingTotal', 'updatedAt'])
                            )
                          );
 
@@ -254,12 +260,14 @@ service cloud.firestore {
                            'workspaceId', 'ownerUid', 'memberEmails', 'customerName', 'customerPhone',
                            'area', 'issueSummary', 'category', 'status', 'source',
                            'assignedMemberId', 'assignedMemberName', 'assignedMemberEmail',
+                           'customerRating', 'customerFeedback', 'feedbackAt',
                            'createdAt', 'updatedAt'
                          ]) &&
                          incoming().keys().hasOnly([
                            'workspaceId', 'ownerUid', 'memberEmails', 'customerName', 'customerPhone',
                            'area', 'issueSummary', 'category', 'status', 'source',
                            'assignedMemberId', 'assignedMemberName', 'assignedMemberEmail',
+                           'customerRating', 'customerFeedback', 'feedbackAt',
                            'createdAt', 'updatedAt'
                          ]) &&
                          isValidSupportTicket(incoming(), workspaceId);
@@ -283,6 +291,12 @@ service cloud.firestore {
                            (isDocMember(existing()) &&
                             existing().status != 'RESOLVED' &&
                             incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+                           ||
+                           (isDocMember(existing()) &&
+                            existing().status == 'RESOLVED' &&
+                            incoming().diff(existing()).affectedKeys().hasOnly([
+                              'customerRating', 'customerFeedback', 'feedbackAt', 'updatedAt'
+                            ]))
                          );
 
         allow delete: if isValidId(workspaceId) && isValidId(ticketId) && isDocAdmin(existing());

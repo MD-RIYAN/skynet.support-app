@@ -7,6 +7,7 @@ data class AutoReplyDecision(
     val replyText: String,
     val capturedTicketCategory: TicketCategory? = null,
     val capturedSummary: String? = null,
+    val capturedFeedbackRating: Int? = null,
     /** True when no keyword matched and the message is free text that Gemini may answer. */
     val useAiFallback: Boolean = false
 )
@@ -42,8 +43,22 @@ object AutoReplyEngine {
     ): AutoReplyDecision {
         val text = incomingText.trim()
         val normalized = text.lowercase()
+        val feedbackRating = normalized
+            .trim()
+            .filter(Char::isDigit)
+            .takeIf { it.length == 1 }
+            ?.toIntOrNull()
+            ?.takeIf { it in 1..5 }
 
         return when {
+            feedbackRating != null -> AutoReplyDecision(
+                replyText = """
+                    আপনার $feedbackRating স্টার রেটিং পেয়েছে। ধন্যবাদ $senderName!
+                    আপনার মতামত ${config.businessName}-এর সাপোর্টকে আরও ভালো করতে সাহায্য করবে।
+                """.trimIndent(),
+                capturedFeedbackRating = feedbackRating
+            )
+
             closingKeywords.any { normalized.contains(it) } -> {
                 AutoReplyDecision(
                     replyText = """

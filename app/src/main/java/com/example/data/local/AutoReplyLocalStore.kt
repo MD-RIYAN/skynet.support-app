@@ -186,7 +186,8 @@ class AutoReplyLocalStore(context: Context) {
                     area = obj.optString("area"),
                     issueSummary = obj.optString("issueSummary"),
                     category = obj.optString("category"),
-                    timestampMillis = obj.optLong("timestampMillis")
+                    timestampMillis = obj.optLong("timestampMillis"),
+                    feedbackRating = obj.optInt("feedbackRating", 0)
                 )
             }
         } catch (_: Exception) {
@@ -212,6 +213,7 @@ class AutoReplyLocalStore(context: Context) {
                     put("issueSummary", item.issueSummary)
                     put("category", item.category)
                     put("timestampMillis", item.timestampMillis)
+                    put("feedbackRating", item.feedbackRating)
                 }
             )
         }
