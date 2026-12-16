@@ -67,6 +67,7 @@ import com.example.R
 import com.example.ui.theme.SkynetCyanBright
 import com.example.ui.theme.SkynetEmerald
 import com.example.ui.theme.SkynetNavy
+import com.example.ui.theme.SkynetSkyDeep
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
@@ -250,8 +251,8 @@ fun AuthScreen(
                         .background(
                             Brush.verticalGradient(
                                 listOf(
-                                    SkynetNavy.copy(alpha = 0.35f),
-                                    SkynetNavy.copy(alpha = 0.92f)
+                                    SkynetSkyDeep.copy(alpha = 0.30f),
+                                    SkynetSkyDeep.copy(alpha = 0.88f)
                                 )
                             )
                         )
@@ -413,6 +414,13 @@ fun AuthScreen(
                     }
                 }
             }
+
+            Spacer(modifier = Modifier.height(16.dp))
+            Text(
+                text = "Created by Riyan",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }

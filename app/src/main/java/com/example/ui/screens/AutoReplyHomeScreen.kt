@@ -69,6 +69,7 @@ import com.example.data.model.TicketStatus
 import com.example.ui.theme.SkynetCyanBright
 import com.example.ui.theme.SkynetEmerald
 import com.example.ui.theme.SkynetNavy
+import com.example.ui.theme.SkynetSkyDeep
 import com.example.util.ExternalIntents
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -155,8 +156,8 @@ fun AutoReplyHomeScreen(
                         .background(
                             Brush.horizontalGradient(
                                 listOf(
-                                    SkynetNavy.copy(alpha = 0.94f),
-                                    SkynetNavy.copy(alpha = 0.72f)
+                                    SkynetSkyDeep.copy(alpha = 0.90f),
+                                    SkynetSkyDeep.copy(alpha = 0.65f)
                                 )
                             )
                         )

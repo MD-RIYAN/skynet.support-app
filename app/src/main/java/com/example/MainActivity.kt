@@ -102,7 +102,16 @@ import kotlinx.coroutines.flow.callbackFlow
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        enableEdgeToEdge(
+            statusBarStyle = androidx.activity.SystemBarStyle.light(
+                android.graphics.Color.TRANSPARENT,
+                android.graphics.Color.TRANSPARENT
+            ),
+            navigationBarStyle = androidx.activity.SystemBarStyle.light(
+                android.graphics.Color.TRANSPARENT,
+                android.graphics.Color.TRANSPARENT
+            )
+        )
         val firebaseReady = com.google.firebase.FirebaseApp.getApps(this).isNotEmpty()
         setContent {
             SkynetBroadbandTheme {
@@ -277,6 +286,14 @@ private fun SkynetMainShell(
                                 )
                             }
                         }
+                    },
+                    actions = {
+                        Text(
+                            text = "by Riyan",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(end = 16.dp)
+                        )
                     },
                     colors = TopAppBarDefaults.topAppBarColors(
                         containerColor = MaterialTheme.colorScheme.surface

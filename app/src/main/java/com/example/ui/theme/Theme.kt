@@ -72,7 +72,7 @@ val SkynetShapes = Shapes(
 
 @Composable
 fun SkynetBroadbandTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
+    darkTheme: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val colorScheme = if (darkTheme) SkynetDarkColorScheme else SkynetLightColorScheme
