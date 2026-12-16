@@ -64,6 +64,14 @@ class AutoReplyEngineTest {
     }
 
     @Test
+    fun closingMessageAsksForPoliteFeedbackRating() {
+        val decision = AutoReplyEngine.evaluateMessage("সুমি", "সমস্যা ঠিক হয়েছে, ধন্যবাদ", defaultConfig)
+        assertTrue(decision.replyText.contains("ধন্যবাদ"))
+        assertTrue(decision.replyText.contains("১ থেকে ৫"))
+        assertNull(decision.capturedTicketCategory)
+    }
+
+    @Test
     fun longFreeTextUsesAiFallbackButKeywordAndGreetingDoNot() {
         assertTrue(AutoReplyEngine.evaluateMessage("রাহিম", "আমার বাসায় কি আপনাদের লাইন আছে জানতে চাই", defaultConfig).useAiFallback)
         assertEquals(false, AutoReplyEngine.evaluateMessage("রাহিম", "Hi", defaultConfig).useAiFallback)

@@ -284,10 +284,15 @@ fun SupportTicketsScreen(
                         },
                         onWhatsAppClick = {
                             if (ticket.customerPhone.isNotBlank()) {
+                                val closingMessage = if (TicketStatus.fromRaw(ticket.status) == TicketStatus.RESOLVED) {
+                                    "আসসালামু আলাইকুম ${ticket.customerName}, আপনার সমস্যার সমাধান হয়েছে আশা করি। আপনার সাপোর্ট অভিজ্ঞতা জানতে ১ থেকে ৫-এর মধ্যে রেট দিন। ধন্যবাদ!"
+                                } else {
+                                    "আসসালামু আলাইকুম ${ticket.customerName}, আপনার Skynet Broadband Network সাপোর্ট টিকেট সম্পর্কে যোগাযোগ করছি।"
+                                }
                                 ExternalIntents.openWhatsAppChat(
                                     context,
                                     ticket.customerPhone,
-                                    "আসসালামু আলাইকুম ${ticket.customerName}, আপনার Skynet Broadband Network সাপোর্ট টিকেট সম্পর্কে যোগাযোগ করছি।"
+                                    closingMessage
                                 )
                             }
                         }

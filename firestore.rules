@@ -187,16 +187,30 @@ service cloud.firestore {
                          exists(/databases/$(database)/documents/workspaces/$(workspaceId)) &&
                          get(/databases/$(database)/documents/workspaces/$(workspaceId)).data.ownerUid == request.auth.uid &&
                          incoming().keys().hasAll(['workspaceId', 'ownerUid', 'memberEmails', 'name', 'phone', 'email', 'area', 'role', 'active', 'createdAt', 'updatedAt']) &&
-                         incoming().keys().hasOnly(['workspaceId', 'ownerUid', 'memberEmails', 'name', 'phone', 'email', 'area', 'role', 'active', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['workspaceId', 'ownerUid', 'memberEmails', 'name', 'phone', 'email', 'loginEmail', 'photoUrl', 'whatsappNumber', 'facebookPageUrl', 'area', 'role', 'active', 'createdAt', 'updatedAt']) &&
                          isValidTeamMember(incoming(), workspaceId);
 
         allow update: if isValidId(workspaceId) && isValidId(memberId) &&
-                         isDocAdmin(existing()) &&
-                         incoming().workspaceId == existing().workspaceId &&
-                         incoming().ownerUid == existing().ownerUid &&
-                         incoming().createdAt == existing().createdAt &&
-                         isValidTeamMember(incoming(), workspaceId) &&
-                         incoming().diff(existing()).affectedKeys().hasOnly(['memberEmails', 'name', 'phone', 'email', 'area', 'role', 'active', 'updatedAt']);
+                         (
+                           (
+                             isDocAdmin(existing()) &&
+                             incoming().workspaceId == existing().workspaceId &&
+                             incoming().ownerUid == existing().ownerUid &&
+                             incoming().createdAt == existing().createdAt &&
+                             isValidTeamMember(incoming(), workspaceId) &&
+                             incoming().diff(existing()).affectedKeys().hasOnly(['memberEmails', 'name', 'phone', 'email', 'loginEmail', 'photoUrl', 'whatsappNumber', 'facebookPageUrl', 'area', 'role', 'active', 'updatedAt'])
+                           )
+                           ||
+                           (
+                             isSignedIn() &&
+                             hasVerifiedEmail() &&
+                             incoming().workspaceId == existing().workspaceId &&
+                             incoming().ownerUid == existing().ownerUid &&
+                             incoming().createdAt == existing().createdAt &&
+                             (userEmail() == existing().email || userEmail() == existing().loginEmail) &&
+                             incoming().diff(existing()).affectedKeys().hasOnly(['name', 'phone', 'area', 'whatsappNumber', 'facebookPageUrl', 'photoUrl', 'updatedAt'])
+                           )
+                         );
 
         allow delete: if isValidId(workspaceId) && isValidId(memberId) && isDocAdmin(existing());
       }

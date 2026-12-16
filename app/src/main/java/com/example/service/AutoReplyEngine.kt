@@ -30,6 +30,10 @@ object AutoReplyEngine {
     private val callbackKeywords = listOf(
         "call", "urgent", "phone", "কল", "জরুরি", "ফোন"
     )
+    private val closingKeywords = listOf(
+        "thank", "thanks", "ধন্যবাদ", "খুব ভালো", "problem solved", "solved", "resolved",
+        "fixed", "সমাধান", "ঠিক হয়েছে", "ঠিক হয়ে গেছে", "কাজ করে"
+    )
 
     fun evaluateMessage(
         senderName: String,
@@ -40,6 +44,17 @@ object AutoReplyEngine {
         val normalized = text.lowercase()
 
         return when {
+            closingKeywords.any { normalized.contains(it) } -> {
+                AutoReplyDecision(
+                    replyText = """
+                        ধন্যবাদ $senderName! আমাদের সেবা আপনার সন্তুষ্টি। 🌟
+                        অনুগ্রহ করে আপনার সাম্প্রতিক সাপোর্ট অভিজ্ঞতা ১ থেকে ৫ সংখ্যায় জানান।
+                        *৫* = চমৎকার | *৪* = ভালো | *৩* = মোটামুটি | *২* = অসন্তুষ্ট | *১* = খুবই অসন্তুষ্ট
+                        আবারও প্রয়োজন হলে যোগাযোগ করুন—${config.businessName} সবসময় পাশে আছে।
+                    """.trimIndent()
+                )
+            }
+
             normalized == "1" || packageKeywords.any { normalized.contains(it) } -> {
                 val pkgText = config.packageSummaryLines.joinToString("\n")
                 AutoReplyDecision(

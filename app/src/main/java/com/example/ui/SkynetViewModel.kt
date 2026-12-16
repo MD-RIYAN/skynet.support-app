@@ -301,49 +301,6 @@ class SkynetViewModel(
                     return@launch
                 }
             }
-
-            private fun phoneLoginEmail(phone: String): String {
-                var digits = phone.filter(Char::isDigit)
-                if (digits.startsWith("880")) {
-                    digits = digits
-                } else if (digits.startsWith("0")) {
-                    digits = "880${digits.drop(1)}"
-                } else if (digits.isNotEmpty()) {
-                    digits = "880$digits"
-                }
-                return if (digits.isEmpty()) "" else "$digits@skynet.local"
-            }
-
-            private suspend fun provisionTeamLogin(loginEmail: String, password: String): Result<Unit> {
-                if (loginEmail.isBlank()) return Result.failure(IllegalArgumentException("মোবাইল নম্বর দিন"))
-                if (password.length < 6) return Result.failure(IllegalArgumentException("পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে"))
-
-                val primary = FirebaseApp.getApps(appContext).firstOrNull()
-                    ?: return Result.failure(IllegalStateException("Firebase setup পাওয়া যায়নি"))
-                val primaryOptions = primary.options
-                val secondaryName = "team-provision-${UUID.randomUUID()}"
-                val secondary = FirebaseApp.initializeApp(
-                    appContext,
-                    FirebaseOptions.Builder()
-                        .setApplicationId(primaryOptions.applicationId)
-                        .setApiKey(primaryOptions.apiKey)
-                        .setProjectId(primaryOptions.projectId)
-                        .setStorageBucket(primaryOptions.storageBucket)
-                        .setGcmSenderId(primaryOptions.gcmSenderId)
-                        .build(),
-                    secondaryName
-                )
-                return try {
-                    FirebaseAuth.getInstance(secondary)
-                        .createUserWithEmailAndPassword(loginEmail, password)
-                        .await()
-                    Result.success(Unit)
-                } catch (error: Exception) {
-                    Result.failure(error)
-                } finally {
-                    secondary.delete()
-                }
-            }
             repository.saveTeamMember(
                 ws,
                 memberId,
@@ -360,6 +317,49 @@ class SkynetViewModel(
                 .onFailure { err ->
                     _events.tryEmit(err.localizedMessage ?: "টিম মেম্বার সেভ ব্যর্থ হয়েছে")
                 }
+        }
+    }
+
+    private fun phoneLoginEmail(phone: String): String {
+        var digits = phone.filter(Char::isDigit)
+        if (digits.startsWith("880")) {
+            // Already in Bangladesh international format.
+        } else if (digits.startsWith("0")) {
+            digits = "880${digits.drop(1)}"
+        } else if (digits.isNotEmpty()) {
+            digits = "880$digits"
+        }
+        return if (digits.isEmpty()) "" else "$digits@skynet.local"
+    }
+
+    private suspend fun provisionTeamLogin(loginEmail: String, password: String): Result<Unit> {
+        if (loginEmail.isBlank()) return Result.failure(IllegalArgumentException("মোবাইল নম্বর দিন"))
+        if (password.length < 6) return Result.failure(IllegalArgumentException("পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে"))
+
+        val primary = FirebaseApp.getApps(appContext).firstOrNull()
+            ?: return Result.failure(IllegalStateException("Firebase setup পাওয়া যায়নি"))
+        val primaryOptions = primary.options
+        val secondaryName = "team-provision-${UUID.randomUUID()}"
+        val secondary = FirebaseApp.initializeApp(
+            appContext,
+            FirebaseOptions.Builder()
+                .setApplicationId(primaryOptions.applicationId)
+                .setApiKey(primaryOptions.apiKey)
+                .setProjectId(primaryOptions.projectId)
+                .setStorageBucket(primaryOptions.storageBucket)
+                .setGcmSenderId(primaryOptions.gcmSenderId)
+                .build(),
+            secondaryName
+        )
+        return try {
+            FirebaseAuth.getInstance(secondary)
+                .createUserWithEmailAndPassword(loginEmail, password)
+                .await()
+            Result.success(Unit)
+        } catch (error: Exception) {
+            Result.failure(error)
+        } finally {
+            secondary.delete()
         }
     }
 
