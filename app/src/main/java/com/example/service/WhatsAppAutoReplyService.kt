@@ -49,14 +49,16 @@ class WhatsAppAutoReplyService : NotificationListenerService() {
         if (pkg == PKG_WHATSAPP_BUSINESS && !config.replyWhatsAppBusiness) return
         if (pkg == PKG_WHATSAPP_PERSONAL && !config.replyWhatsAppPersonal) return
 
-        val extras = notification.extras ?: return
-        val senderName = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()?.trim().orEmpty()
-        val messageText = extras.getCharSequence(Notification.EXTRA_TEXT)?.toString()?.trim().orEmpty()
-        if (senderName.isBlank() || messageText.isBlank()) return
+        val content = extractWhatsAppNotificationContent(notification) ?: return
+        val senderName = content.senderName
+        val messageText = content.messageText
         if (isIgnoredSystemMessage(senderName, messageText)) return
 
         val replyAction = findReplyAction(notification) ?: return
-        val remoteInputs = replyAction.remoteInputs ?: return
+        val remoteInputs = replyAction.remoteInputs
+            ?.filter { it.allowFreeFormInput }
+            ?.toTypedArray()
+            ?: return
         if (remoteInputs.isEmpty()) return
 
         worker.execute {
@@ -125,8 +127,8 @@ class WhatsAppAutoReplyService : NotificationListenerService() {
     private fun findReplyAction(notification: Notification): Notification.Action? {
         val actions = notification.actions ?: return null
         return actions.firstOrNull { action ->
-            val inputs = action.remoteInputs
-            inputs != null && inputs.isNotEmpty() && action.actionIntent != null
+            action.remoteInputs?.any { it.allowFreeFormInput } == true &&
+                action.actionIntent != null
         }
     }
 
@@ -182,4 +184,33 @@ class WhatsAppAutoReplyService : NotificationListenerService() {
                 enabledListeners.contains(componentName.flattenToShortString())
         }
     }
+}
+
+internal data class WhatsAppNotificationContent(
+    val senderName: String,
+    val messageText: String
+)
+
+internal fun extractWhatsAppNotificationContent(notification: Notification): WhatsAppNotificationContent? {
+    val extras = notification.extras ?: return null
+    val latestMessage = Notification.MessagingStyle.Message.getMessagesFromBundleArray(
+        extras.getParcelableArray(Notification.EXTRA_MESSAGES)
+    )?.lastOrNull()
+    val senderName = extras.getCharSequence(Notification.EXTRA_TITLE)
+        ?.toString()
+        ?.trim()
+        .orEmpty()
+        .ifBlank { latestMessage?.sender?.toString()?.trim().orEmpty() }
+    val messageText = latestMessage?.text
+        ?.toString()
+        ?.trim()
+        .orEmpty()
+        .ifBlank {
+            extras.getCharSequence(Notification.EXTRA_TEXT)
+                ?.toString()
+                ?.trim()
+                .orEmpty()
+        }
+    if (senderName.isBlank() || messageText.isBlank()) return null
+    return WhatsAppNotificationContent(senderName, messageText)
 }
