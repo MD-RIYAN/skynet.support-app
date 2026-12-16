@@ -438,6 +438,7 @@ private fun SkynetMainShell(
                                     currentUserEmail = currentUserEmail,
                                     onCreateTicket = viewModel::createTicket,
                                     onAssignTicket = viewModel::assignTicket,
+                                    onShareTicket = viewModel::shareTicketWithMember,
                                     onUpdateStatus = viewModel::updateTicketStatus,
                                     onDeleteTicket = viewModel::deleteTicket,
                                     onOpenTeamTab = { selectedTab = 4 }

@@ -615,6 +615,9 @@ class SkynetRepository(
                     "assignedMemberEmail" to (
                         assignedMember?.loginEmail?.takeIf { it.isNotBlank() } ?: assignedMember?.email ?: ""
                     ),
+                    "helperMemberIds" to emptyList<String>(),
+                    "helperMemberNames" to emptyList<String>(),
+                    "helperMemberEmails" to emptyList<String>(),
                     "createdAt" to FieldValue.serverTimestamp(),
                     "updatedAt" to FieldValue.serverTimestamp()
                 )
@@ -646,7 +649,10 @@ class SkynetRepository(
                 }
                 if (ticket == null) return Result.success(Unit)
 
-                val memberId = ticket.getString("assignedMemberId").orEmpty()
+                val memberIds = buildSet {
+                    ticket.getString("assignedMemberId")?.takeIf { it.isNotBlank() }?.let(::add)
+                    (ticket.get("helperMemberIds") as? List<*>)?.filterIsInstance<String>()?.forEach(::add)
+                }.toList()
                 val batch = db.batch()
                 batch.update(
                     ticket.reference,
@@ -657,7 +663,7 @@ class SkynetRepository(
                         "updatedAt" to FieldValue.serverTimestamp()
                     )
                 )
-                if (memberId.isNotBlank()) {
+                memberIds.forEach { memberId ->
                     val memberRef = db.collection("workspaces").document(workspace.id)
                         .collection("team_members").document(memberId)
                     val memberSnap = memberRef.get().await()
@@ -700,6 +706,61 @@ class SkynetRepository(
         workspaceId: String,
         ticketId: String,
         member: TeamMember?
+    ): Result<Unit> = assignTicketWithMode(workspaceId, ticketId, member, false)
+
+    suspend fun shareTicket(
+        workspaceId: String,
+        ticketId: String,
+        requesterMember: TeamMember?,
+        helperMember: TeamMember
+    ): Result<Unit> {
+        val path = "workspaces/$workspaceId/tickets/$ticketId"
+        return try {
+            requireSession()
+            val docRef = db.collection("workspaces").document(workspaceId).collection("tickets").document(ticketId)
+            val snap = docRef.get().await()
+            if (snap.getString("status") == TicketStatus.RESOLVED.name) {
+                return Result.failure(IllegalStateException("সমাধান হওয়া টিকিটে সাহায্য যোগ করা যাবে না"))
+            }
+            val helperIds = (snap.get("helperMemberIds") as? List<*>)?.filterIsInstance<String>()?.toMutableList() ?: mutableListOf()
+            val helperNames = (snap.get("helperMemberNames") as? List<*>)?.filterIsInstance<String>()?.toMutableList() ?: mutableListOf()
+            val helperEmails = (snap.get("helperMemberEmails") as? List<*>)?.filterIsInstance<String>()?.toMutableList() ?: mutableListOf()
+            val helperId = helperMember.id
+            if (helperId !in helperIds) {
+                helperIds.add(helperId)
+                helperNames.add(helperMember.name)
+                val helperEmail = helperMember.loginEmail.takeIf { it.isNotBlank() } ?: helperMember.email
+                helperEmails.add(helperEmail)
+            }
+            val requesterId = requesterMember?.id.orEmpty()
+            val requesterName = requesterMember?.name.orEmpty()
+            val requesterEmail = requesterMember?.loginEmail?.takeIf { it.isNotBlank() } ?: requesterMember?.email.orEmpty()
+            val updates = mutableMapOf<String, Any>(
+                "helperMemberIds" to helperIds,
+                "helperMemberNames" to helperNames,
+                "helperMemberEmails" to helperEmails,
+                "updatedAt" to FieldValue.serverTimestamp()
+            )
+            if (snap.getString("assignedMemberId").isNullOrBlank()) {
+                updates["assignedMemberId"] = requesterId
+                updates["assignedMemberName"] = requesterName
+                updates["assignedMemberEmail"] = requesterEmail
+            }
+            docRef.update(updates).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, path)
+            Result.failure(e)
+        }
+    }
+
+    private suspend fun assignTicketWithMode(
+        workspaceId: String,
+        ticketId: String,
+        member: TeamMember?,
+        @Suppress("UNUSED_PARAMETER") unused: Boolean
     ): Result<Unit> {
         val path = "workspaces/$workspaceId/tickets/$ticketId"
         return try {

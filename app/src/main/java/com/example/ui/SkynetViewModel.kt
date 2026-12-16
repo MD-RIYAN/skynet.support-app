@@ -492,6 +492,24 @@ class SkynetViewModel(
         }
     }
 
+    fun shareTicketWithMember(ticketId: String, helperMember: TeamMember) {
+        val ws = (workspaceState.value as? UiState.Success)?.data ?: return
+        val members = (teamMembersState.value as? UiState.Success)?.data.orEmpty()
+        val requesterMember = members.firstOrNull { member ->
+            member.email.equals(currentUserEmail, ignoreCase = true) ||
+                member.loginEmail.equals(currentUserEmail, ignoreCase = true)
+        }
+        viewModelScope.launch {
+            repository.shareTicket(ws.id, ticketId, requesterMember, helperMember)
+                .onSuccess {
+                    _events.tryEmit("${helperMember.name}-কে সাপোর্ট শেয়ার করা হয়েছে")
+                }
+                .onFailure { err ->
+                    _events.tryEmit(err.localizedMessage ?: "সাপোর্ট শেয়ার করা যায়নি")
+                }
+        }
+    }
+
     fun updateTicketStatus(ticketId: String, status: TicketStatus) {
         val ws = (workspaceState.value as? UiState.Success)?.data ?: return
         viewModelScope.launch {

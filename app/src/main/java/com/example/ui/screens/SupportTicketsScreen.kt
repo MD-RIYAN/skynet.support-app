@@ -85,6 +85,7 @@ fun SupportTicketsScreen(
         assignedMember: TeamMember?
     ) -> Unit,
     onAssignTicket: (ticketId: String, member: TeamMember?) -> Unit,
+    onShareTicket: (ticketId: String, member: TeamMember) -> Unit,
     onUpdateStatus: (ticketId: String, status: TicketStatus) -> Unit,
     onDeleteTicket: (ticketId: String) -> Unit,
     onOpenTeamTab: () -> Unit
@@ -100,7 +101,9 @@ fun SupportTicketsScreen(
             val roleVisible = isAdmin ||
                 ticket.assignedMemberId.isBlank() ||
                 ticket.assignedMemberId == currentMemberId ||
-                ticket.assignedMemberEmail.equals(currentUserEmail, ignoreCase = true)
+                ticket.assignedMemberEmail.equals(currentUserEmail, ignoreCase = true) ||
+                ticket.helperMemberIds.contains(currentMemberId) ||
+                ticket.helperMemberEmails.any { it.equals(currentUserEmail, ignoreCase = true) }
             val memberMatch = when (selectedMemberFilter) {
                 "ALL" -> true
                 "UNASSIGNED" -> ticket.assignedMemberId.isBlank()
@@ -376,7 +379,11 @@ fun SupportTicketsScreen(
                     }
                     Card(
                         onClick = {
-                            onAssignTicket(targetTicket.id, member)
+                            if (isAdmin) {
+                                onAssignTicket(targetTicket.id, member)
+                            } else {
+                                onShareTicket(targetTicket.id, member)
+                            }
                             assignSheetTicket = null
                         },
                         modifier = Modifier.fillMaxWidth(),
@@ -623,7 +630,9 @@ private fun TicketCard(
                         isAdmin ||
                             ticket.assignedMemberId.isBlank() ||
                             ticket.assignedMemberId == currentMemberId ||
-                            ticket.assignedMemberEmail.equals(currentUserEmail, ignoreCase = true)
+                            ticket.assignedMemberEmail.equals(currentUserEmail, ignoreCase = true) ||
+                            ticket.helperMemberIds.contains(currentMemberId) ||
+                            ticket.helperMemberEmails.any { it.equals(currentUserEmail, ignoreCase = true) }
                     )
                     if (canShare) {
                         TextButton(
@@ -647,6 +656,21 @@ private fun TicketCard(
                             )
                         }
                     }
+                }
+            }
+
+            if (ticket.helperMemberNames.isNotEmpty()) {
+                Surface(
+                    color = SkynetEmerald.copy(alpha = 0.10f),
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = "সহায়তা করেছে: ${ticket.helperMemberNames.joinToString(", ")}",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = SkynetEmerald,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
+                    )
                 }
             }
 
