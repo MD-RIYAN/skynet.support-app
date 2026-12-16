@@ -612,7 +612,9 @@ class SkynetRepository(
                     "source" to source.name,
                     "assignedMemberId" to (assignedMember?.id ?: ""),
                     "assignedMemberName" to (assignedMember?.name ?: ""),
-                    "assignedMemberEmail" to (assignedMember?.email ?: ""),
+                    "assignedMemberEmail" to (
+                        assignedMember?.loginEmail?.takeIf { it.isNotBlank() } ?: assignedMember?.email ?: ""
+                    ),
                     "createdAt" to FieldValue.serverTimestamp(),
                     "updatedAt" to FieldValue.serverTimestamp()
                 )
@@ -706,7 +708,9 @@ class SkynetRepository(
                 mapOf(
                     "assignedMemberId" to (member?.id ?: ""),
                     "assignedMemberName" to (member?.name ?: ""),
-                    "assignedMemberEmail" to (member?.email ?: ""),
+                    "assignedMemberEmail" to (
+                        member?.loginEmail?.takeIf { it.isNotBlank() } ?: member?.email ?: ""
+                    ),
                     "updatedAt" to FieldValue.serverTimestamp()
                 )
             ).await()

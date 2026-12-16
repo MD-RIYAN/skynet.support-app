@@ -74,6 +74,8 @@ fun SupportTicketsScreen(
     tickets: List<SupportTicket>,
     teamMembers: List<TeamMember>,
     isAdmin: Boolean,
+    currentMemberId: String,
+    currentUserEmail: String,
     onCreateTicket: (
         customerName: String,
         customerPhone: String,
@@ -93,8 +95,12 @@ fun SupportTicketsScreen(
     var showCreateDialog by remember { mutableStateOf(false) }
     var assignSheetTicket by remember { mutableStateOf<SupportTicket?>(null) }
 
-    val filteredTickets = remember(tickets, selectedMemberFilter, selectedStatusFilter) {
+    val filteredTickets = remember(tickets, selectedMemberFilter, selectedStatusFilter, isAdmin, currentMemberId) {
         tickets.filter { ticket ->
+            val roleVisible = isAdmin ||
+                ticket.assignedMemberId.isBlank() ||
+                ticket.assignedMemberId == currentMemberId ||
+                ticket.assignedMemberEmail.equals(currentUserEmail, ignoreCase = true)
             val memberMatch = when (selectedMemberFilter) {
                 "ALL" -> true
                 "UNASSIGNED" -> ticket.assignedMemberId.isBlank()
@@ -102,18 +108,20 @@ fun SupportTicketsScreen(
             }
             val statusMatch = selectedStatusFilter == null ||
                 TicketStatus.fromRaw(ticket.status) == selectedStatusFilter
-            memberMatch && statusMatch
+            roleVisible && memberMatch && statusMatch
         }
     }
 
     Scaffold(
         floatingActionButton = {
-            FloatingActionButton(
-                onClick = { showCreateDialog = true },
-                modifier = Modifier.testTag("add_ticket_fab"),
-                containerColor = MaterialTheme.colorScheme.primary
-            ) {
-                Icon(Icons.Filled.Add, contentDescription = "নতুন সাপোর্ট টিকেট")
+            if (isAdmin) {
+                FloatingActionButton(
+                    onClick = { showCreateDialog = true },
+                    modifier = Modifier.testTag("add_ticket_fab"),
+                    containerColor = MaterialTheme.colorScheme.primary
+                ) {
+                    Icon(Icons.Filled.Add, contentDescription = "নতুন সাপোর্ট টিকেট")
+                }
             }
         }
     ) { innerPadding ->
@@ -126,7 +134,7 @@ fun SupportTicketsScreen(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             // Team Support Distribution Board ("সবাই দেখতে পারবে কার কোন সাপোর্ট আছে")
-            item {
+            if (isAdmin) item {
                 Column(
                     modifier = Modifier
                         .widthIn(max = 720.dp)
@@ -274,6 +282,8 @@ fun SupportTicketsScreen(
                     TicketCard(
                         ticket = ticket,
                         isAdmin = isAdmin,
+                        currentMemberId = currentMemberId,
+                        currentUserEmail = currentUserEmail,
                         onAssignClick = { assignSheetTicket = ticket },
                         onUpdateStatus = { newStatus -> onUpdateStatus(ticket.id, newStatus) },
                         onDeleteClick = { onDeleteTicket(ticket.id) },
@@ -326,7 +336,7 @@ fun SupportTicketsScreen(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text(
-                    text = "টিম মেম্বারকে দায়িত্ব দিন",
+                    text = if (isAdmin) "টিম মেম্বারকে দায়িত্ব দিন" else "সাপোর্ট অন্য মেম্বারকে শেয়ার করুন",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
@@ -338,18 +348,28 @@ fun SupportTicketsScreen(
                     overflow = TextOverflow.Ellipsis
                 )
 
-                OutlinedButton(
-                    onClick = {
-                        onAssignTicket(targetTicket.id, null)
-                        assignSheetTicket = null
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp)
-                ) {
-                    Text("দায়িত্ব সরিয়ে অনির্ধারিত রাখুন")
+                if (isAdmin) {
+                    OutlinedButton(
+                        onClick = {
+                            onAssignTicket(targetTicket.id, null)
+                            assignSheetTicket = null
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Text("দায়িত্ব সরিয়ে অনির্ধারিত রাখুন")
+                    }
                 }
 
-                teamMembers.forEach { member ->
+                teamMembers
+                    .filter { member ->
+                        member.active && (
+                            isAdmin ||
+                                targetTicket.assignedMemberId.isBlank() ||
+                                member.id != currentMemberId
+                        )
+                    }
+                    .forEach { member ->
                     val currentCount = tickets.count {
                         it.assignedMemberId == member.id &&
                             TicketStatus.fromRaw(it.status) != TicketStatus.RESOLVED
@@ -451,6 +471,8 @@ private fun TeamWorkloadChip(
 private fun TicketCard(
     ticket: SupportTicket,
     isAdmin: Boolean,
+    currentMemberId: String,
+    currentUserEmail: String,
     onAssignClick: () -> Unit,
     onUpdateStatus: (TicketStatus) -> Unit,
     onDeleteClick: () -> Unit,
@@ -597,7 +619,13 @@ private fun TicketCard(
                             color = MaterialTheme.colorScheme.onSurface
                         )
                     }
-                    if (isAdmin && !isResolved) {
+                    val canShare = !isResolved && (
+                        isAdmin ||
+                            ticket.assignedMemberId.isBlank() ||
+                            ticket.assignedMemberId == currentMemberId ||
+                            ticket.assignedMemberEmail.equals(currentUserEmail, ignoreCase = true)
+                    )
+                    if (canShare) {
                         TextButton(
                             onClick = onAssignClick,
                             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
@@ -610,7 +638,11 @@ private fun TicketCard(
                             )
                             Spacer(modifier = Modifier.size(4.dp))
                             Text(
-                                text = if (ticket.assignedMemberName.isNotBlank()) "পরিবর্তন" else "দায়িত্ব দিন",
+                                text = if (!isAdmin) {
+                                    if (ticket.assignedMemberName.isNotBlank()) "শেয়ার" else "দায়িত্ব নিন"
+                                } else {
+                                    if (ticket.assignedMemberName.isNotBlank()) "পরিবর্তন" else "দায়িত্ব দিন"
+                                },
                                 style = MaterialTheme.typography.labelMedium
                             )
                         }

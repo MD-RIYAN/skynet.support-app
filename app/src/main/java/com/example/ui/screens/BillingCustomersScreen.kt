@@ -113,12 +113,14 @@ fun BillingCustomersScreen(
 
     Scaffold(
         floatingActionButton = {
-            FloatingActionButton(
-                onClick = { showCreateCustomer = true },
-                modifier = Modifier.testTag("add_customer_fab"),
-                containerColor = MaterialTheme.colorScheme.primary
-            ) {
-                Icon(Icons.Filled.Add, contentDescription = "নতুন গ্রাহক যোগ করুন")
+            if (isAdmin) {
+                FloatingActionButton(
+                    onClick = { showCreateCustomer = true },
+                    modifier = Modifier.testTag("add_customer_fab"),
+                    containerColor = MaterialTheme.colorScheme.primary
+                ) {
+                    Icon(Icons.Filled.Add, contentDescription = "নতুন গ্রাহক যোগ করুন")
+                }
             }
         }
     ) { innerPadding ->

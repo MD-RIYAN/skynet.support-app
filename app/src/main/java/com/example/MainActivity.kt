@@ -227,10 +227,15 @@ private fun SkynetMainShell(
     val lastSimulatedReply by viewModel.lastSimulatedReply.collectAsStateWithLifecycle()
 
     val currentWorkspace = (workspaceState as? UiState.Success)?.data
+    val currentMember = (teamMembersState as? UiState.Success)?.data
+        ?.firstOrNull { member ->
+            member.email.equals(currentUserEmail, ignoreCase = true) ||
+                member.loginEmail.equals(currentUserEmail, ignoreCase = true)
+        }
     // কর্মচারী (এডমিন নয়) শুধু সাপোর্ট টিকেট ট্যাব (index 1) দেখবে
     val restrictedToTickets = currentWorkspace != null && !viewModel.isAdmin(currentWorkspace)
     val visibleDestinations = destinations.withIndex().filter {
-        !restrictedToTickets || it.index == 1 || it.index == 5
+        !restrictedToTickets || it.index == 1 || it.index == 3 || it.index == 5
     }
 
     var selectedTab by remember { mutableIntStateOf(if (restrictedToTickets) 1 else 0) }
@@ -409,7 +414,7 @@ private fun SkynetMainShell(
                             val tickets = (ticketsState as? UiState.Success)?.data ?: emptyList()
                             val customers = (customersState as? UiState.Success)?.data ?: emptyList()
 
-                            when (if (isAdmin) selectedTab else 1) {
+                            when (selectedTab) {
                                 0 -> AutoReplyHomeScreen(
                                     workspace = workspace,
                                     isAdmin = isAdmin,
@@ -429,6 +434,8 @@ private fun SkynetMainShell(
                                     tickets = tickets,
                                     teamMembers = teamMembers,
                                     isAdmin = isAdmin,
+                                    currentMemberId = currentMember?.id.orEmpty(),
+                                    currentUserEmail = currentUserEmail,
                                     onCreateTicket = viewModel::createTicket,
                                     onAssignTicket = viewModel::assignTicket,
                                     onUpdateStatus = viewModel::updateTicketStatus,

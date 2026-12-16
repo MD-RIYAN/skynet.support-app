@@ -290,7 +290,22 @@ service cloud.firestore {
                            )) ||
                            (isDocMember(existing()) &&
                             existing().status != 'RESOLVED' &&
+                            (
+                              existing().assignedMemberEmail == '' ||
+                              existing().assignedMemberEmail == userEmail()
+                            ) &&
                             incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+                           ||
+                           (isDocMember(existing()) &&
+                            existing().status != 'RESOLVED' &&
+                            (
+                              existing().assignedMemberEmail == '' ||
+                              existing().assignedMemberEmail == userEmail()
+                            ) &&
+                            incoming().diff(existing()).affectedKeys().hasOnly([
+                              'assignedMemberId', 'assignedMemberName',
+                              'assignedMemberEmail', 'updatedAt'
+                            ]))
                            ||
                            (isDocMember(existing()) &&
                             existing().status == 'RESOLVED' &&
