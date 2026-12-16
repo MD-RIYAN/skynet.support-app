@@ -188,6 +188,13 @@ class SkynetViewModel(
         viewModelScope.launch { flushPendingTickets(ws) }
     }
 
+    fun clearAutoReplyLogs() {
+        localStore.clearLogs()
+        _localLogs.value = emptyList()
+        _totalReplyCount.value = 0L
+        _events.tryEmit("সব অটো-রিপ্লাই লগ মুছে দেওয়া হয়েছে")
+    }
+
     private suspend fun flushPendingTickets(workspace: TeamWorkspace) {
         val pending = localStore.getPendingTickets()
         if (pending.isEmpty()) return

@@ -421,7 +421,8 @@ private fun SkynetMainShell(
                                     lastSimulatedReply = lastSimulatedReply,
                                     onSaveSettings = viewModel::updateAutoReplySettings,
                                     onSimulateMessage = viewModel::simulateIncomingWhatsAppMessage,
-                                    onOpenTicketsTab = { selectedTab = 1 }
+                                    onOpenTicketsTab = { selectedTab = 1 },
+                                    onClearLogs = viewModel::clearAutoReplyLogs
                                 )
 
                                 1 -> SupportTicketsScreen(

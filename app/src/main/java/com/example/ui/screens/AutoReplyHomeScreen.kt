@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.NotificationsOff
 import androidx.compose.material.icons.filled.PlayArrow
@@ -32,14 +33,17 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -98,7 +102,8 @@ fun AutoReplyHomeScreen(
         installationFee: Long
     ) -> Unit,
     onSimulateMessage: (sender: String, text: String) -> Unit,
-    onOpenTicketsTab: () -> Unit
+    onOpenTicketsTab: () -> Unit,
+    onClearLogs: () -> Unit
 ) {
     val context = LocalContext.current
     var welcomeMessage by remember(workspace.id) { mutableStateOf(workspace.welcomeMessage) }
@@ -119,12 +124,37 @@ fun AutoReplyHomeScreen(
 
     var simSender by remember { mutableStateOf("রাহিম আহমেদ") }
     var simMessage by remember { mutableStateOf("Hi") }
+    var showClearLogsDialog by remember { mutableStateOf(false) }
 
     val openTicketsCount = remember(tickets) {
         tickets.count { TicketStatus.fromRaw(it.status) != TicketStatus.RESOLVED }
     }
     val dueCustomersCount = remember(customers) {
         customers.count { BillStatus.fromRaw(it.billStatus) == BillStatus.DUE }
+    }
+
+    if (showClearLogsDialog) {
+        AlertDialog(
+            onDismissRequest = { showClearLogsDialog = false },
+            title = { Text("সব অটো-রিপ্লাই লগ মুছবেন?") },
+            text = { Text("এই ডিভাইসের সকল অটো-রিপ্লাই history এবং মোট reply count মুছে যাবে।") },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        onClearLogs()
+                        showClearLogsDialog = false
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                ) {
+                    Text("সব মুছুন")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showClearLogsDialog = false }) {
+                    Text("বাতিল")
+                }
+            }
+        )
     }
 
     LazyColumn(
@@ -628,11 +658,27 @@ fun AutoReplyHomeScreen(
                     text = "সাম্প্রতিক অটো-রিপ্লাই লগ",
                     style = MaterialTheme.typography.titleMedium
                 )
-                Text(
-                    text = "${logs.size} টি",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        text = "${logs.size} টি",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    if (isAdmin && logs.isNotEmpty()) {
+                        IconButton(
+                            onClick = { showClearLogsDialog = true }
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.DeleteSweep,
+                                contentDescription = "সব লগ মুছুন",
+                                tint = MaterialTheme.colorScheme.error
+                            )
+                        }
+                    }
+                }
             }
         }
 
@@ -705,6 +751,7 @@ fun AutoReplyHomeScreen(
                         )
                     }
                 }
+
             }
         }
     }
@@ -747,5 +794,5 @@ private fun StatTile(
 
 private fun formatShortTime(millis: Long): String {
     if (millis <= 0L) return ""
-    return SimpleDateFormat("hh:mm a", Locale.getDefault()).format(Date(millis))
+    return SimpleDateFormat("dd MMM yyyy, hh:mm a", Locale("bn", "BD")).format(Date(millis))
 }

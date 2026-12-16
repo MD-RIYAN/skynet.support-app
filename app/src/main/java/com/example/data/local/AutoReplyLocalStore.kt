@@ -158,6 +158,14 @@ class AutoReplyLocalStore(context: Context) {
     fun getTotalReplyCount(): Long = prefs.getLong(KEY_TOTAL_REPLIES, 0L)
 
     @Synchronized
+    fun clearLogs() {
+        prefs.edit()
+            .putString(KEY_LOGS, "[]")
+            .putLong(KEY_TOTAL_REPLIES, 0L)
+            .apply()
+    }
+
+    @Synchronized
     fun enqueuePendingTicket(ticket: PendingCapturedTicket) {
         val current = getPendingTickets().toMutableList()
         current.add(ticket)
