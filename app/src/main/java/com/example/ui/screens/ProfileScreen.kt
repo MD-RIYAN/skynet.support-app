@@ -39,6 +39,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.example.data.model.TeamMember
@@ -53,7 +54,8 @@ fun ProfileScreen(
         area: String,
         whatsappNumber: String,
         facebookPageUrl: String,
-        photoUri: Uri?
+        photoUri: Uri?,
+        newPassword: String
     ) -> Unit
 ) {
     var name by remember(member?.id) { mutableStateOf(member?.name.orEmpty()) }
@@ -62,6 +64,8 @@ fun ProfileScreen(
     var whatsappNumber by remember(member?.id) { mutableStateOf(member?.whatsappNumber.orEmpty()) }
     var facebookPageUrl by remember(member?.id) { mutableStateOf(member?.facebookPageUrl.orEmpty()) }
     var selectedPhotoUri by remember(member?.id) { mutableStateOf<Uri?>(null) }
+    var newPassword by remember(member?.id) { mutableStateOf("") }
+    var confirmPassword by remember(member?.id) { mutableStateOf("") }
 
     LaunchedEffect(member) {
         name = member?.name.orEmpty()
@@ -190,9 +194,10 @@ fun ProfileScreen(
                     OutlinedTextField(
                         value = phone,
                         onValueChange = { phone = it },
-                        label = { Text("মোবাইল নম্বর") },
+                        label = { Text("লগইন মোবাইল নম্বর (এডমিন কন্ট্রোল)") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                         singleLine = true,
+                        enabled = false,
                         modifier = Modifier.fillMaxWidth()
                     )
                     OutlinedTextField(
@@ -218,6 +223,24 @@ fun ProfileScreen(
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
+                    OutlinedTextField(
+                        value = newPassword,
+                        onValueChange = { newPassword = it },
+                        label = { Text("নতুন পাসওয়ার্ড") },
+                        visualTransformation = PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = confirmPassword,
+                        onValueChange = { confirmPassword = it },
+                        label = { Text("পাসওয়ার্ড আবার লিখুন") },
+                        visualTransformation = PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
                     Button(
                         onClick = {
                             onSaveProfile(
@@ -226,10 +249,13 @@ fun ProfileScreen(
                                 area,
                                 whatsappNumber,
                                 facebookPageUrl,
-                                selectedPhotoUri
+                                selectedPhotoUri,
+                                if (newPassword == confirmPassword) newPassword else ""
                             )
                         },
-                        enabled = member != null && name.isNotBlank(),
+                        enabled = member != null &&
+                            name.isNotBlank() &&
+                            (newPassword.isBlank() || (newPassword.length >= 6 && newPassword == confirmPassword)),
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(14.dp)
                     ) {

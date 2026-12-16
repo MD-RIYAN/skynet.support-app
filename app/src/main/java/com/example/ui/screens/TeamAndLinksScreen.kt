@@ -611,17 +611,17 @@ private fun TeamMemberEditorDialog(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
-                if (existing == null) {
-                    OutlinedTextField(
-                        value = password,
-                        onValueChange = { password = it },
-                        label = { Text("টিম লগইন পাসওয়ার্ড *") },
-                        visualTransformation = PasswordVisualTransformation(),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
+                OutlinedTextField(
+                    value = password,
+                    onValueChange = { password = it },
+                    label = {
+                        Text(if (existing == null) "টিম লগইন পাসওয়ার্ড *" else "নতুন পাসওয়ার্ড (খালি রাখলে পরিবর্তন হবে না)")
+                    },
+                    visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
                 OutlinedTextField(
                     value = area,
                     onValueChange = { area = it },
@@ -670,7 +670,12 @@ private fun TeamMemberEditorDialog(
         confirmButton = {
             Button(
                 onClick = {
-                    if (name.isNotBlank() && (existing != null || (phone.isNotBlank() && password.length >= 6))) {
+                    if (name.isNotBlank() &&
+                        (
+                            (existing != null && (password.isBlank() || password.length >= 6)) ||
+                            (existing == null && phone.isNotBlank() && password.length >= 6)
+                        )
+                    ) {
                         onSave(
                             name,
                             phone,
@@ -685,7 +690,11 @@ private fun TeamMemberEditorDialog(
                         )
                     }
                 },
-                enabled = name.isNotBlank() && (existing != null || (phone.isNotBlank() && password.length >= 6))
+                enabled = name.isNotBlank() &&
+                    (
+                        (existing != null && (password.isBlank() || password.length >= 6)) ||
+                        (existing == null && phone.isNotBlank() && password.length >= 6)
+                    )
             ) {
                 Text("সংরক্ষণ")
             }

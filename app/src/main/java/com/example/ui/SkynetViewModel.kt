@@ -23,6 +23,7 @@ import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.FirebaseApp
 import com.google.firebase.FirebaseOptions
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.functions.FirebaseFunctions
 import com.google.firebase.storage.FirebaseStorage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -298,12 +299,37 @@ class SkynetViewModel(
         val ws = (workspaceState.value as? UiState.Success)?.data ?: return
         viewModelScope.launch {
             val loginEmail = phoneLoginEmail(phone)
+            val existingMember = memberId?.let { id ->
+                (teamMembersState.value as? UiState.Success)?.data?.firstOrNull { it.id == id }
+            }
             if (memberId == null && password.length >= 6) {
                 val provisionResult = provisionTeamLogin(loginEmail, password)
                 if (provisionResult.isFailure) {
                     _events.tryEmit(provisionResult.exceptionOrNull()?.localizedMessage ?: "টিম লগইন তৈরি করা যায়নি")
                     return@launch
                 }
+            } else if (password.isNotBlank()) {
+                if (password.length < 6) {
+                    _events.tryEmit("পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে")
+                    return@launch
+                }
+                val resetResult = resetTeamLogin(
+                    workspaceId = ws.id,
+                    memberId = memberId,
+                    oldLoginEmail = existingMember?.loginEmail.orEmpty(),
+                    phone = phone,
+                    password = password
+                )
+                if (resetResult.isFailure) {
+                    _events.tryEmit(resetResult.exceptionOrNull()?.localizedMessage ?: "লগইন আপডেট করা যায়নি")
+                    return@launch
+                }
+            } else if (existingMember != null &&
+                existingMember.loginEmail.isNotBlank() &&
+                existingMember.loginEmail != loginEmail
+            ) {
+                _events.tryEmit("নতুন ফোন নম্বরের জন্য নতুন পাসওয়ার্ড দিতে হবে")
+                return@launch
             }
             repository.saveTeamMember(
                 ws,
@@ -373,6 +399,35 @@ class SkynetViewModel(
         }
     }
 
+    private suspend fun resetTeamLogin(
+        workspaceId: String,
+        memberId: String?,
+        oldLoginEmail: String,
+        phone: String,
+        password: String
+    ): Result<Unit> {
+        if (memberId.isNullOrBlank()) {
+            return Result.failure(IllegalArgumentException("Member record not found"))
+        }
+        return try {
+            FirebaseFunctions.getInstance()
+                .getHttpsCallable("resetTeamPassword")
+                .call(
+                    mapOf(
+                        "workspaceId" to workspaceId,
+                        "memberId" to memberId,
+                        "oldLoginEmail" to oldLoginEmail,
+                        "phone" to phone,
+                        "password" to password
+                    )
+                )
+                .await()
+            Result.success(Unit)
+        } catch (error: Exception) {
+            Result.failure(error)
+        }
+    }
+
     fun deleteTeamMember(member: TeamMember) {
         val ws = (workspaceState.value as? UiState.Success)?.data ?: return
         viewModelScope.launch {
@@ -388,7 +443,8 @@ class SkynetViewModel(
         area: String,
         whatsappNumber: String,
         facebookPageUrl: String,
-        photoUri: Uri?
+        photoUri: Uri?,
+        newPassword: String = ""
     ) {
         val ws = (workspaceState.value as? UiState.Success)?.data ?: return
         val members = (teamMembersState.value as? UiState.Success)?.data.orEmpty()
@@ -408,6 +464,19 @@ class SkynetViewModel(
                     .child("profile_photos/${ws.id}/${member.id}.jpg")
                 ref.putFile(photoUri).await()
                 photoUrl = ref.downloadUrl.await().toString()
+            }
+            if (newPassword.isNotBlank()) {
+                val user = FirebaseAuth.getInstance().currentUser
+                if (user == null) {
+                    _events.tryEmit("পাসওয়ার্ড পরিবর্তনের জন্য আবার লগইন করুন")
+                    return@launch
+                }
+                try {
+                    user.updatePassword(newPassword).await()
+                } catch (error: Exception) {
+                    _events.tryEmit("পাসওয়ার্ড পরিবর্তন ব্যর্থ: আবার লগইন করে চেষ্টা করুন")
+                    return@launch
+                }
             }
             repository.updateTeamMemberProfile(
                 ws,
