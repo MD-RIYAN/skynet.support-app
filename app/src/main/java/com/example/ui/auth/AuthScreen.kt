@@ -36,6 +36,8 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -57,6 +59,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
 import androidx.credentials.ClearCredentialStateRequest
 import androidx.credentials.CredentialManager
@@ -88,6 +93,8 @@ private tailrec fun Context?.findActivity(): Activity? = when (this) {
     else -> null
 }
 
+private const val BOOTSTRAPPED_ADMIN_EMAIL = "mdriyanrahman420@gmail.com"
+
 fun attemptAutoSignIn(
     context: Context,
     credentialManager: CredentialManager,
@@ -96,7 +103,13 @@ fun attemptAutoSignIn(
     scope: CoroutineScope
 ) {
     if (Firebase.auth.currentUser != null) {
-        onAuthSuccess()
+        val email = Firebase.auth.currentUser?.email.orEmpty()
+        if (email.equals(BOOTSTRAPPED_ADMIN_EMAIL, ignoreCase = true)) {
+            onAuthSuccess()
+        } else {
+            Firebase.auth.signOut()
+            onUnauthenticated()
+        }
         return
     }
     val activity = context.findActivity() ?: run {
@@ -124,7 +137,13 @@ fun attemptAutoSignIn(
             if (cred is CustomCredential && cred.type == TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
                 val token = GoogleIdTokenCredential.createFrom(cred.data).idToken
                 Firebase.auth.signInWithCredential(GoogleAuthProvider.getCredential(token, null)).await()
-                onAuthSuccess()
+                val email = Firebase.auth.currentUser?.email.orEmpty()
+                if (email.equals(BOOTSTRAPPED_ADMIN_EMAIL, ignoreCase = true)) {
+                    onAuthSuccess()
+                } else {
+                    Firebase.auth.signOut()
+                    onUnauthenticated()
+                }
             } else {
                 onUnauthenticated()
             }
@@ -148,6 +167,44 @@ fun onGoogleSignInClicked(
         onAuthError("Activity context unavailable for Google Sign-In")
         return
     }
+
+    fun phoneLoginEmail(phone: String): String {
+        var digits = phone.filter(Char::isDigit)
+        if (digits.startsWith("880")) {
+            digits = digits
+        } else if (digits.startsWith("0")) {
+            digits = "880${digits.drop(1)}"
+        } else if (digits.isNotEmpty()) {
+            digits = "880$digits"
+        }
+        return if (digits.isEmpty()) "" else "$digits@skynet.local"
+    }
+
+    fun onPhonePasswordSignIn(
+        phone: String,
+        password: String,
+        onAuthSuccess: () -> Unit,
+        onAuthError: (String) -> Unit,
+        scope: CoroutineScope
+    ) {
+        val loginEmail = phoneLoginEmail(phone)
+        if (loginEmail.isBlank()) {
+            onAuthError("মোবাইল নম্বর দিন")
+            return
+        }
+        if (password.length < 6) {
+            onAuthError("পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে")
+            return
+        }
+        scope.launch {
+            try {
+                Firebase.auth.signInWithEmailAndPassword(loginEmail, password).await()
+                onAuthSuccess()
+            } catch (e: Exception) {
+                onAuthError("ফোন বা পাসওয়ার্ড সঠিক নয়")
+            }
+        }
+    }
     val clientId = try {
         context.getString(context.resources.getIdentifier("default_web_client_id", "string", context.packageName))
     } catch (_: Exception) {
@@ -163,7 +220,13 @@ fun onGoogleSignInClicked(
             if (cred is CustomCredential && cred.type == TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
                 val token = GoogleIdTokenCredential.createFrom(cred.data).idToken
                 Firebase.auth.signInWithCredential(GoogleAuthProvider.getCredential(token, null)).await()
-                onAuthSuccess()
+                val email = Firebase.auth.currentUser?.email.orEmpty()
+                if (email.equals(BOOTSTRAPPED_ADMIN_EMAIL, ignoreCase = true)) {
+                    onAuthSuccess()
+                } else {
+                    Firebase.auth.signOut()
+                    onAuthError("এডমিন লগইন শুধু অনুমোদিত Google account দিয়ে হবে")
+                }
             } else {
                 onAuthError("Unexpected credential type")
             }
@@ -207,6 +270,8 @@ fun AuthScreen(
     val credentialManager = remember(context) { CredentialManager.create(context) }
     var isLoading by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
+    var teamPhone by remember { mutableStateOf("") }
+    var teamPassword by remember { mutableStateOf("") }
 
     LaunchedEffect(Unit) {
         attemptAutoSignIn(
@@ -362,6 +427,65 @@ fun AuthScreen(
                         }
                     }
 
+                    Text(
+                        text = "টিম মেম্বার লগইন",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold
+                    )
+                    OutlinedTextField(
+                        value = teamPhone,
+                        onValueChange = { teamPhone = it },
+                        label = { Text("মোবাইল নম্বর") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                        enabled = !isLoading,
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(14.dp)
+                    )
+                    OutlinedTextField(
+                        value = teamPassword,
+                        onValueChange = { teamPassword = it },
+                        label = { Text("পাসওয়ার্ড") },
+                        visualTransformation = PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                        enabled = !isLoading,
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(14.dp)
+                    )
+                    OutlinedButton(
+                        onClick = {
+                            errorMessage = null
+                            isLoading = true
+                            onPhonePasswordSignIn(
+                                phone = teamPhone,
+                                password = teamPassword,
+                                onAuthSuccess = {
+                                    isLoading = false
+                                    onAuthSuccess()
+                                },
+                                onAuthError = { msg ->
+                                    isLoading = false
+                                    errorMessage = msg
+                                },
+                                scope = scope
+                            )
+                        },
+                        enabled = !isLoading,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(52.dp),
+                        shape = RoundedCornerShape(14.dp)
+                    ) {
+                        Text("টিম মেম্বার লগইন")
+                    }
+
+                    Text(
+                        text = "এডমিন",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold
+                    )
+
                     Button(
                         onClick = {
                             errorMessage = null
@@ -407,7 +531,7 @@ fun AuthScreen(
                             )
                             Spacer(modifier = Modifier.size(8.dp))
                             Text(
-                                text = stringResource(id = R.string.sign_in_button),
+                                text = "এডমিন Google লগইন",
                                 style = MaterialTheme.typography.labelLarge
                             )
                         }

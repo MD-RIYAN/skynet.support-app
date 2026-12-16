@@ -9,4 +9,5 @@
     <string name="nav_packages">প্যাকেজ</string>
     <string name="nav_billing">বিল ও গ্রাহক</string>
     <string name="nav_links">FB ও WA লিংক</string>
+    <string name="nav_profile">প্রোফাইল</string>
 </resources>

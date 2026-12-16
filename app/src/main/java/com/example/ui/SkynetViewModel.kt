@@ -1,5 +1,7 @@
 package com.example.ui
 
+import android.content.Context
+import android.net.Uri
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -18,6 +20,10 @@ import com.example.data.model.UiState
 import com.example.data.repository.SkynetRepository
 import com.example.service.AutoReplyEngine
 import com.google.firebase.firestore.FirebaseFirestoreException
+import com.google.firebase.FirebaseApp
+import com.google.firebase.FirebaseOptions
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.storage.FirebaseStorage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -33,10 +39,12 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
 import java.util.UUID
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SkynetViewModel(
+    private val appContext: Context,
     private val repository: SkynetRepository,
     private val localStore: AutoReplyLocalStore,
     private val currentUserId: String,
@@ -273,11 +281,72 @@ class SkynetViewModel(
         phone: String,
         email: String,
         area: String,
-        active: Boolean
+        active: Boolean,
+        password: String = ""
     ) {
         val ws = (workspaceState.value as? UiState.Success)?.data ?: return
         viewModelScope.launch {
-            repository.saveTeamMember(ws, memberId, name, phone, email, area, active)
+            val loginEmail = phoneLoginEmail(phone)
+            if (memberId == null && password.length >= 6) {
+                val provisionResult = provisionTeamLogin(loginEmail, password)
+                if (provisionResult.isFailure) {
+                    _events.tryEmit(provisionResult.exceptionOrNull()?.localizedMessage ?: "টিম লগইন তৈরি করা যায়নি")
+                    return@launch
+                }
+            }
+
+            private fun phoneLoginEmail(phone: String): String {
+                var digits = phone.filter(Char::isDigit)
+                if (digits.startsWith("880")) {
+                    digits = digits
+                } else if (digits.startsWith("0")) {
+                    digits = "880${digits.drop(1)}"
+                } else if (digits.isNotEmpty()) {
+                    digits = "880$digits"
+                }
+                return if (digits.isEmpty()) "" else "$digits@skynet.local"
+            }
+
+            private suspend fun provisionTeamLogin(loginEmail: String, password: String): Result<Unit> {
+                if (loginEmail.isBlank()) return Result.failure(IllegalArgumentException("মোবাইল নম্বর দিন"))
+                if (password.length < 6) return Result.failure(IllegalArgumentException("পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে"))
+
+                val primary = FirebaseApp.getApps(appContext).firstOrNull()
+                    ?: return Result.failure(IllegalStateException("Firebase setup পাওয়া যায়নি"))
+                val primaryOptions = primary.options
+                val secondaryName = "team-provision-${UUID.randomUUID()}"
+                val secondary = FirebaseApp.initializeApp(
+                    appContext,
+                    FirebaseOptions.Builder()
+                        .setApplicationId(primaryOptions.applicationId)
+                        .setApiKey(primaryOptions.apiKey)
+                        .setProjectId(primaryOptions.projectId)
+                        .setStorageBucket(primaryOptions.storageBucket)
+                        .setGcmSenderId(primaryOptions.gcmSenderId)
+                        .build(),
+                    secondaryName
+                )
+                return try {
+                    FirebaseAuth.getInstance(secondary)
+                        .createUserWithEmailAndPassword(loginEmail, password)
+                        .await()
+                    Result.success(Unit)
+                } catch (error: Exception) {
+                    Result.failure(error)
+                } finally {
+                    secondary.delete()
+                }
+            }
+            repository.saveTeamMember(
+                ws,
+                memberId,
+                name,
+                phone,
+                email,
+                area,
+                active,
+                loginEmail
+            )
                 .onSuccess {
                     _events.tryEmit(if (memberId == null) "নতুন টিম মেম্বার যোগ করা হয়েছে" else "টিম মেম্বার আপডেট হয়েছে")
                 }
@@ -293,6 +362,50 @@ class SkynetViewModel(
             repository.deleteTeamMember(ws, member)
                 .onSuccess { _events.tryEmit("টিম মেম্বার সরানো হয়েছে") }
                 .onFailure { err -> _events.tryEmit(err.localizedMessage ?: "সরানো যায়নি") }
+        }
+    }
+
+    fun updateTeamMemberProfile(
+        name: String,
+        phone: String,
+        area: String,
+        whatsappNumber: String,
+        facebookPageUrl: String,
+        photoUri: Uri?
+    ) {
+        val ws = (workspaceState.value as? UiState.Success)?.data ?: return
+        val members = (teamMembersState.value as? UiState.Success)?.data.orEmpty()
+        val member = members.firstOrNull { member ->
+            member.email.equals(currentUserEmail, ignoreCase = true) ||
+                member.loginEmail.equals(currentUserEmail, ignoreCase = true)
+        } ?: if (ws.ownerUid == currentUserId) null else null
+        viewModelScope.launch {
+            if (member == null) {
+                _events.tryEmit("আপনার টিম প্রোফাইল পাওয়া যায়নি")
+                return@launch
+            }
+            var photoUrl = member.photoUrl
+            if (photoUri != null) {
+                val ref = FirebaseStorage.getInstance()
+                    .reference
+                    .child("profile_photos/${ws.id}/${member.id}.jpg")
+                ref.putFile(photoUri).await()
+                photoUrl = ref.downloadUrl.await().toString()
+            }
+            repository.updateTeamMemberProfile(
+                ws,
+                member,
+                name,
+                phone,
+                area,
+                whatsappNumber,
+                facebookPageUrl,
+                photoUrl
+            ).onSuccess {
+                _events.tryEmit("প্রোফাইল আপডেট হয়েছে")
+            }.onFailure { error ->
+                _events.tryEmit(error.localizedMessage ?: "প্রোফাইল আপডেট ব্যর্থ হয়েছে")
+            }
         }
     }
 

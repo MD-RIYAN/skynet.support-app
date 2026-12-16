@@ -26,11 +26,13 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Groups
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.ReceiptLong
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.SupportAgent
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Groups
+import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.ReceiptLong
 import androidx.compose.material.icons.outlined.Speed
 import androidx.compose.material.icons.outlined.SupportAgent
@@ -87,6 +89,7 @@ import com.example.ui.auth.signOut
 import com.example.ui.screens.AutoReplyHomeScreen
 import com.example.ui.screens.BillingCustomersScreen
 import com.example.ui.screens.PackagesScreen
+import com.example.ui.screens.ProfileScreen
 import com.example.ui.screens.SupportTicketsScreen
 import com.example.ui.screens.TeamAndLinksScreen
 import com.example.ui.theme.SkynetBroadbandTheme
@@ -162,7 +165,8 @@ private val destinations = listOf(
     NavDestination(R.string.nav_tickets, Icons.Filled.SupportAgent, Icons.Outlined.SupportAgent, "tab_tickets"),
     NavDestination(R.string.nav_packages, Icons.Filled.Speed, Icons.Outlined.Speed, "tab_packages"),
     NavDestination(R.string.nav_billing, Icons.Filled.ReceiptLong, Icons.Outlined.ReceiptLong, "tab_billing"),
-    NavDestination(R.string.nav_links, Icons.Filled.Groups, Icons.Outlined.Groups, "tab_team_links")
+    NavDestination(R.string.nav_links, Icons.Filled.Groups, Icons.Outlined.Groups, "tab_team_links"),
+    NavDestination(R.string.nav_profile, Icons.Filled.Person, Icons.Outlined.Person, "tab_profile")
 )
 
 @Composable
@@ -202,6 +206,7 @@ private fun SkynetMainShell(
                 val dbId = appContext.getString(R.string.firestore_database_id)
                 val db = FirebaseFirestore.getInstance(dbId)
                 SkynetViewModel(
+                    appContext = appContext,
                     repository = SkynetRepository(db),
                     localStore = AutoReplyLocalStore(appContext),
                     currentUserId = currentUserId,
@@ -224,9 +229,11 @@ private fun SkynetMainShell(
     val currentWorkspace = (workspaceState as? UiState.Success)?.data
     // কর্মচারী (এডমিন নয়) শুধু সাপোর্ট টিকেট ট্যাব (index 1) দেখবে
     val restrictedToTickets = currentWorkspace != null && !viewModel.isAdmin(currentWorkspace)
-    val visibleDestinations = destinations.withIndex().filter { !restrictedToTickets || it.index == 1 }
+    val visibleDestinations = destinations.withIndex().filter {
+        !restrictedToTickets || it.index == 1 || it.index == 5
+    }
 
-    var selectedTab by remember { mutableIntStateOf(0) }
+    var selectedTab by remember { mutableIntStateOf(if (restrictedToTickets) 1 else 0) }
     BackHandler(enabled = selectedTab != 0 && !restrictedToTickets) {
         selectedTab = 0
     }
@@ -491,6 +498,15 @@ private fun SkynetMainShell(
                                         signOut(credentialManager, scope)
                                     }
                                 )
+
+                                    5 -> ProfileScreen(
+                                        member = teamMembers.firstOrNull { member ->
+                                            member.email.equals(currentUserEmail, ignoreCase = true) ||
+                                                member.loginEmail.equals(currentUserEmail, ignoreCase = true)
+                                        },
+                                        currentUserEmail = currentUserEmail,
+                                        onSaveProfile = viewModel::updateTeamMemberProfile
+                                    )
                             }
                         }
                     }

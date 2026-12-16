@@ -317,7 +317,10 @@ class SkynetRepository(
         phone: String,
         email: String,
         area: String,
-        active: Boolean
+        active: Boolean,
+        loginEmail: String = "",
+        whatsappNumber: String = "",
+        facebookPageUrl: String = ""
     ): Result<Unit> {
         val path = "workspaces/${workspace.id}/team_members/${memberId ?: "new"}"
         return try {
@@ -347,6 +350,9 @@ class SkynetRepository(
                         "name" to cleanName,
                         "phone" to phone.trim().take(30),
                         "email" to cleanEmail,
+                        "loginEmail" to loginEmail,
+                        "whatsappNumber" to whatsappNumber.trim().take(30),
+                        "facebookPageUrl" to facebookPageUrl.trim().take(200),
                         "area" to area.trim().take(120),
                         "role" to MemberRole.TECHNICIAN.name,
                         "active" to active,
@@ -362,6 +368,9 @@ class SkynetRepository(
                         "name" to cleanName,
                         "phone" to phone.trim().take(30),
                         "email" to cleanEmail,
+                        "loginEmail" to loginEmail,
+                        "whatsappNumber" to whatsappNumber.trim().take(30),
+                        "facebookPageUrl" to facebookPageUrl.trim().take(200),
                         "area" to area.trim().take(120),
                         "active" to active,
                         "updatedAt" to FieldValue.serverTimestamp()
@@ -386,6 +395,41 @@ class SkynetRepository(
             throw e
         } catch (e: Exception) {
             handleFirestoreError(e, OperationType.WRITE, path)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun updateTeamMemberProfile(
+        workspace: TeamWorkspace,
+        member: TeamMember,
+        name: String,
+        phone: String,
+        area: String,
+        whatsappNumber: String,
+        facebookPageUrl: String,
+        photoUrl: String
+    ): Result<Unit> {
+        val path = "workspaces/${workspace.id}/team_members/${member.id}"
+        return try {
+            requireSession()
+            db.collection("workspaces").document(workspace.id)
+                .collection("team_members").document(member.id)
+                .update(
+                    mapOf(
+                        "name" to name.trim().take(80),
+                        "phone" to phone.trim().take(30),
+                        "area" to area.trim().take(120),
+                        "whatsappNumber" to whatsappNumber.trim().take(30),
+                        "facebookPageUrl" to facebookPageUrl.trim().take(200),
+                        "photoUrl" to photoUrl,
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    )
+                ).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, path)
             Result.failure(e)
         }
     }

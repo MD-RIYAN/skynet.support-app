@@ -53,6 +53,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.example.data.model.IspPackage
 import com.example.data.model.MemberRole
@@ -83,7 +84,8 @@ fun TeamAndLinksScreen(
         phone: String,
         email: String,
         area: String,
-        active: Boolean
+        active: Boolean,
+        password: String
     ) -> Unit,
     onDeleteTeamMember: (TeamMember) -> Unit,
     onShowMessage: (String) -> Unit,
@@ -537,8 +539,8 @@ fun TeamAndLinksScreen(
                 showAddMemberDialog = false
                 editingMember = null
             },
-            onSave = { name, phone, email, area, active ->
-                onSaveTeamMember(editingMember?.id, name, phone, email, area, active)
+            onSave = { name, phone, email, area, active, password ->
+                onSaveTeamMember(editingMember?.id, name, phone, email, area, active, password)
                 showAddMemberDialog = false
                 editingMember = null
             }
@@ -550,13 +552,14 @@ fun TeamAndLinksScreen(
 private fun TeamMemberEditorDialog(
     existing: TeamMember?,
     onDismiss: () -> Unit,
-    onSave: (name: String, phone: String, email: String, area: String, active: Boolean) -> Unit
+    onSave: (name: String, phone: String, email: String, area: String, active: Boolean, password: String) -> Unit
 ) {
     var name by remember { mutableStateOf(existing?.name ?: "") }
     var phone by remember { mutableStateOf(existing?.phone ?: "") }
     var email by remember { mutableStateOf(existing?.email ?: "") }
     var area by remember { mutableStateOf(existing?.area ?: "") }
     var active by remember { mutableStateOf(existing?.active ?: true) }
+    var password by remember { mutableStateOf("") }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -581,11 +584,22 @@ private fun TeamMemberEditorDialog(
                 OutlinedTextField(
                     value = email,
                     onValueChange = { email = it },
-                    label = { Text("Google ইমেইল (লগইনের জন্য)") },
+                    label = { Text("Google ইমেইল (ঐচ্ছিক)") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
+                if (existing == null) {
+                    OutlinedTextField(
+                        value = password,
+                        onValueChange = { password = it },
+                        label = { Text("টিম লগইন পাসওয়ার্ড *") },
+                        visualTransformation = PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
                 OutlinedTextField(
                     value = area,
                     onValueChange = { area = it },
@@ -606,11 +620,11 @@ private fun TeamMemberEditorDialog(
         confirmButton = {
             Button(
                 onClick = {
-                    if (name.isNotBlank()) {
-                        onSave(name, phone, email, area, active)
+                    if (name.isNotBlank() && (existing != null || (phone.isNotBlank() && password.length >= 6))) {
+                        onSave(name, phone, email, area, active, password)
                     }
                 },
-                enabled = name.isNotBlank()
+                enabled = name.isNotBlank() && (existing != null || (phone.isNotBlank() && password.length >= 6))
             ) {
                 Text("সংরক্ষণ")
             }
