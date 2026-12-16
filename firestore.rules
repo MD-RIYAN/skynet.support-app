@@ -261,6 +261,7 @@ service cloud.firestore {
                            'area', 'issueSummary', 'category', 'status', 'source',
                            'assignedMemberId', 'assignedMemberName', 'assignedMemberEmail',
                            'helperMemberIds', 'helperMemberNames', 'helperMemberEmails',
+                           'resolvedMemberIds', 'resolvedMemberNames',
                            'customerRating', 'customerFeedback', 'feedbackAt',
                            'createdAt', 'updatedAt'
                          ]) &&
@@ -269,6 +270,7 @@ service cloud.firestore {
                            'area', 'issueSummary', 'category', 'status', 'source',
                            'assignedMemberId', 'assignedMemberName', 'assignedMemberEmail',
                            'helperMemberIds', 'helperMemberNames', 'helperMemberEmails',
+                           'resolvedMemberIds', 'resolvedMemberNames',
                            'customerRating', 'customerFeedback', 'feedbackAt',
                            'createdAt', 'updatedAt'
                          ]) &&
@@ -287,7 +289,7 @@ service cloud.firestore {
                                 'memberEmails', 'customerName', 'customerPhone', 'area', 'issueSummary',
                                 'category', 'status', 'assignedMemberId', 'assignedMemberName',
                                 'assignedMemberEmail', 'helperMemberIds', 'helperMemberNames',
-                                'helperMemberEmails', 'updatedAt'
+                                'helperMemberEmails', 'resolvedMemberIds', 'resolvedMemberNames', 'updatedAt'
                               ])) ||
                              (incoming().diff(existing()).affectedKeys().hasOnly(['memberEmails', 'updatedAt']))
                            )) ||
@@ -297,12 +299,12 @@ service cloud.firestore {
                               existing().assignedMemberEmail == '' ||
                               existing().assignedMemberEmail == userEmail()
                             ) &&
-                            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+                            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'resolvedMemberIds', 'resolvedMemberNames', 'updatedAt']))
                            ||
                            (isDocMember(existing()) &&
                             existing().status != 'RESOLVED' &&
                             userEmail() in existing().helperMemberEmails &&
-                            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+                            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'resolvedMemberIds', 'resolvedMemberNames', 'updatedAt']))
                            ||
                            (isDocMember(existing()) &&
                             existing().status != 'RESOLVED' &&

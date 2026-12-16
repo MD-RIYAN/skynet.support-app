@@ -618,6 +618,8 @@ class SkynetRepository(
                     "helperMemberIds" to emptyList<String>(),
                     "helperMemberNames" to emptyList<String>(),
                     "helperMemberEmails" to emptyList<String>(),
+                    "resolvedMemberIds" to emptyList<String>(),
+                    "resolvedMemberNames" to emptyList<String>(),
                     "createdAt" to FieldValue.serverTimestamp(),
                     "updatedAt" to FieldValue.serverTimestamp()
                 )
@@ -652,6 +654,7 @@ class SkynetRepository(
                 val memberIds = buildSet {
                     ticket.getString("assignedMemberId")?.takeIf { it.isNotBlank() }?.let(::add)
                     (ticket.get("helperMemberIds") as? List<*>)?.filterIsInstance<String>()?.forEach(::add)
+                    (ticket.get("resolvedMemberIds") as? List<*>)?.filterIsInstance<String>()?.forEach(::add)
                 }.toList()
                 val batch = db.batch()
                 batch.update(
@@ -791,13 +794,42 @@ class SkynetRepository(
     ): Result<Unit> {
         val path = "workspaces/$workspaceId/tickets/$ticketId"
         return try {
-            requireSession()
-            db.collection("workspaces").document(workspaceId).collection("tickets").document(ticketId).update(
-                mapOf(
-                    "status" to newStatus.name,
-                    "updatedAt" to FieldValue.serverTimestamp()
-                )
-            ).await()
+            val (_, currentEmail) = requireSession()
+            val docRef = db.collection("workspaces").document(workspaceId).collection("tickets").document(ticketId)
+            val updates = mutableMapOf<String, Any>(
+                "status" to newStatus.name,
+                "updatedAt" to FieldValue.serverTimestamp()
+            )
+            if (newStatus == TicketStatus.RESOLVED) {
+                val snap = docRef.get().await()
+                val ids = (snap.get("helperMemberIds") as? List<*>)?.filterIsInstance<String>()?.toMutableList()
+                    ?: mutableListOf()
+                val names = (snap.get("helperMemberNames") as? List<*>)?.filterIsInstance<String>()?.toMutableList()
+                    ?: mutableListOf()
+                val primaryId = snap.getString("assignedMemberId").orEmpty()
+                val primaryName = snap.getString("assignedMemberName").orEmpty()
+                if (primaryId.isNotBlank() && primaryId !in ids) {
+                    ids.add(primaryId)
+                    if (primaryName.isNotBlank()) names.add(primaryName)
+                }
+                val members = db.collection("workspaces").document(workspaceId)
+                    .collection("team_members").get().await()
+                val resolver = members.documents.firstOrNull { member ->
+                    member.getString("email")?.trim()?.equals(currentEmail, ignoreCase = true) == true ||
+                        member.getString("loginEmail")?.trim()?.equals(currentEmail, ignoreCase = true) == true
+                }
+                if (resolver != null) {
+                    val resolverId = resolver.id
+                    val resolverName = resolver.getString("name").orEmpty()
+                    if (resolverId !in ids) {
+                        ids.add(resolverId)
+                        if (resolverName.isNotBlank()) names.add(resolverName)
+                    }
+                }
+                updates["resolvedMemberIds"] = ids
+                updates["resolvedMemberNames"] = names
+            }
+            docRef.update(updates).await()
             Result.success(Unit)
         } catch (e: CancellationException) {
             throw e

@@ -146,6 +146,8 @@ data class SupportTicket(
     val helperMemberIds: List<String> = emptyList(),
     val helperMemberNames: List<String> = emptyList(),
     val helperMemberEmails: List<String> = emptyList(),
+    val resolvedMemberIds: List<String> = emptyList(),
+    val resolvedMemberNames: List<String> = emptyList(),
     val customerRating: Long = 0L,
     val customerFeedback: String = "",
     @ServerTimestamp val feedbackAt: Timestamp? = null,

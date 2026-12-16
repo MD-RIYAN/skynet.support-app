@@ -673,6 +673,20 @@ private fun TicketCard(
                     )
                 }
             }
+            if (ticket.resolvedMemberNames.isNotEmpty()) {
+                Surface(
+                    color = SkynetEmerald.copy(alpha = 0.16f),
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = "সমাধান করেছে (${ticket.resolvedMemberNames.size} জন): ${ticket.resolvedMemberNames.joinToString(", ")}",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = SkynetEmerald,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
+                    )
+                }
+            }
 
             // Action Buttons Row
             Row(
