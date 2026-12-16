@@ -13,6 +13,13 @@ data class CachedAutoReplyConfig(
     val whatsappNumber: String = "",
     val paymentNumber: String = "",
     val welcomeMessage: String = TeamWorkspace.DEFAULT_WELCOME_MESSAGE,
+    val packageReplyMessage: String = TeamWorkspace.DEFAULT_PACKAGE_REPLY,
+    val issueReplyMessage: String = TeamWorkspace.DEFAULT_ISSUE_REPLY,
+    val newConnectionReplyMessage: String = TeamWorkspace.DEFAULT_NEW_CONNECTION_REPLY,
+    val billingReplyMessage: String = TeamWorkspace.DEFAULT_BILLING_REPLY,
+    val callbackReplyMessage: String = TeamWorkspace.DEFAULT_CALLBACK_REPLY,
+    val closingReplyMessage: String = TeamWorkspace.DEFAULT_CLOSING_REPLY,
+    val feedbackReplyMessage: String = TeamWorkspace.DEFAULT_FEEDBACK_REPLY,
     val autoReplyEnabled: Boolean = true,
     val replyWhatsAppBusiness: Boolean = true,
     val replyWhatsAppPersonal: Boolean = false,
@@ -45,6 +52,13 @@ class AutoReplyLocalStore(context: Context) {
             .putString(KEY_WHATSAPP_NUMBER, workspace.whatsappNumber)
             .putString(KEY_PAYMENT_NUMBER, workspace.paymentNumber)
             .putString(KEY_WELCOME_MESSAGE, workspace.welcomeMessage)
+            .putString(KEY_PACKAGE_REPLY, workspace.packageReplyMessage)
+            .putString(KEY_ISSUE_REPLY, workspace.issueReplyMessage)
+            .putString(KEY_NEW_CONNECTION_REPLY, workspace.newConnectionReplyMessage)
+            .putString(KEY_BILLING_REPLY, workspace.billingReplyMessage)
+            .putString(KEY_CALLBACK_REPLY, workspace.callbackReplyMessage)
+            .putString(KEY_CLOSING_REPLY, workspace.closingReplyMessage)
+            .putString(KEY_FEEDBACK_REPLY, workspace.feedbackReplyMessage)
             .putBoolean(KEY_AUTO_REPLY_ENABLED, workspace.autoReplyEnabled)
             .putBoolean(KEY_REPLY_WA_BUSINESS, workspace.replyWhatsAppBusiness)
             .putBoolean(KEY_REPLY_WA_PERSONAL, workspace.replyWhatsAppPersonal)
@@ -73,6 +87,20 @@ class AutoReplyLocalStore(context: Context) {
             paymentNumber = prefs.getString(KEY_PAYMENT_NUMBER, "") ?: "",
             welcomeMessage = prefs.getString(KEY_WELCOME_MESSAGE, TeamWorkspace.DEFAULT_WELCOME_MESSAGE)
                 ?: TeamWorkspace.DEFAULT_WELCOME_MESSAGE,
+            packageReplyMessage = prefs.getString(KEY_PACKAGE_REPLY, TeamWorkspace.DEFAULT_PACKAGE_REPLY)
+                ?: TeamWorkspace.DEFAULT_PACKAGE_REPLY,
+            issueReplyMessage = prefs.getString(KEY_ISSUE_REPLY, TeamWorkspace.DEFAULT_ISSUE_REPLY)
+                ?: TeamWorkspace.DEFAULT_ISSUE_REPLY,
+            newConnectionReplyMessage = prefs.getString(KEY_NEW_CONNECTION_REPLY, TeamWorkspace.DEFAULT_NEW_CONNECTION_REPLY)
+                ?: TeamWorkspace.DEFAULT_NEW_CONNECTION_REPLY,
+            billingReplyMessage = prefs.getString(KEY_BILLING_REPLY, TeamWorkspace.DEFAULT_BILLING_REPLY)
+                ?: TeamWorkspace.DEFAULT_BILLING_REPLY,
+            callbackReplyMessage = prefs.getString(KEY_CALLBACK_REPLY, TeamWorkspace.DEFAULT_CALLBACK_REPLY)
+                ?: TeamWorkspace.DEFAULT_CALLBACK_REPLY,
+            closingReplyMessage = prefs.getString(KEY_CLOSING_REPLY, TeamWorkspace.DEFAULT_CLOSING_REPLY)
+                ?: TeamWorkspace.DEFAULT_CLOSING_REPLY,
+            feedbackReplyMessage = prefs.getString(KEY_FEEDBACK_REPLY, TeamWorkspace.DEFAULT_FEEDBACK_REPLY)
+                ?: TeamWorkspace.DEFAULT_FEEDBACK_REPLY,
             autoReplyEnabled = prefs.getBoolean(KEY_AUTO_REPLY_ENABLED, true),
             replyWhatsAppBusiness = prefs.getBoolean(KEY_REPLY_WA_BUSINESS, true),
             replyWhatsAppPersonal = prefs.getBoolean(KEY_REPLY_WA_PERSONAL, false),
@@ -226,6 +254,13 @@ class AutoReplyLocalStore(context: Context) {
         private const val KEY_WHATSAPP_NUMBER = "whatsapp_number"
         private const val KEY_PAYMENT_NUMBER = "payment_number"
         private const val KEY_WELCOME_MESSAGE = "welcome_message"
+        private const val KEY_PACKAGE_REPLY = "package_reply_message"
+        private const val KEY_ISSUE_REPLY = "issue_reply_message"
+        private const val KEY_NEW_CONNECTION_REPLY = "new_connection_reply_message"
+        private const val KEY_BILLING_REPLY = "billing_reply_message"
+        private const val KEY_CALLBACK_REPLY = "callback_reply_message"
+        private const val KEY_CLOSING_REPLY = "closing_reply_message"
+        private const val KEY_FEEDBACK_REPLY = "feedback_reply_message"
         private const val KEY_AUTO_REPLY_ENABLED = "auto_reply_enabled"
         private const val KEY_REPLY_WA_BUSINESS = "reply_wa_business"
         private const val KEY_REPLY_WA_PERSONAL = "reply_wa_personal"

@@ -86,6 +86,13 @@ class SkynetRepository(
                     "paymentNumber" to "",
                     "facebookPageUrl" to "",
                     "welcomeMessage" to TeamWorkspace.DEFAULT_WELCOME_MESSAGE,
+                    "packageReplyMessage" to TeamWorkspace.DEFAULT_PACKAGE_REPLY,
+                    "issueReplyMessage" to TeamWorkspace.DEFAULT_ISSUE_REPLY,
+                    "newConnectionReplyMessage" to TeamWorkspace.DEFAULT_NEW_CONNECTION_REPLY,
+                    "billingReplyMessage" to TeamWorkspace.DEFAULT_BILLING_REPLY,
+                    "callbackReplyMessage" to TeamWorkspace.DEFAULT_CALLBACK_REPLY,
+                    "closingReplyMessage" to TeamWorkspace.DEFAULT_CLOSING_REPLY,
+                    "feedbackReplyMessage" to TeamWorkspace.DEFAULT_FEEDBACK_REPLY,
                     "autoReplyEnabled" to true,
                     "replyWhatsAppBusiness" to true,
                     "replyWhatsAppPersonal" to false,
@@ -276,7 +283,14 @@ class SkynetRepository(
         replyWhatsAppBusiness: Boolean,
         replyWhatsAppPersonal: Boolean,
         cooldownSeconds: Long,
-        installationFee: Long
+        installationFee: Long,
+        packageReplyMessage: String,
+        issueReplyMessage: String,
+        newConnectionReplyMessage: String,
+        billingReplyMessage: String,
+        callbackReplyMessage: String,
+        closingReplyMessage: String,
+        feedbackReplyMessage: String
     ): Result<Unit> {
         val path = "workspaces/$workspaceId"
         return try {
@@ -293,6 +307,13 @@ class SkynetRepository(
                     "paymentNumber" to paymentNumber.trim().take(40),
                     "facebookPageUrl" to facebookPageUrl.trim().take(200),
                     "welcomeMessage" to cleanWelcome,
+                    "packageReplyMessage" to packageReplyMessage.trim().take(2000),
+                    "issueReplyMessage" to issueReplyMessage.trim().take(2000),
+                    "newConnectionReplyMessage" to newConnectionReplyMessage.trim().take(2000),
+                    "billingReplyMessage" to billingReplyMessage.trim().take(2000),
+                    "callbackReplyMessage" to callbackReplyMessage.trim().take(2000),
+                    "closingReplyMessage" to closingReplyMessage.trim().take(2000),
+                    "feedbackReplyMessage" to feedbackReplyMessage.trim().take(2000),
                     "autoReplyEnabled" to autoReplyEnabled,
                     "replyWhatsAppBusiness" to replyWhatsAppBusiness,
                     "replyWhatsAppPersonal" to replyWhatsAppPersonal,

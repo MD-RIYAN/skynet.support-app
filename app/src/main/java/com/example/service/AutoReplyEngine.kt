@@ -52,34 +52,31 @@ object AutoReplyEngine {
 
         return when {
             feedbackRating != null -> AutoReplyDecision(
-                replyText = """
-                    আপনার $feedbackRating স্টার রেটিং পেয়েছে। ধন্যবাদ $senderName!
-                    আপনার মতামত ${config.businessName}-এর সাপোর্টকে আরও ভালো করতে সাহায্য করবে।
-                """.trimIndent(),
+                replyText = formatTemplate(config.feedbackReplyMessage, mapOf(
+                    "rating" to feedbackRating.toString(),
+                    "sender" to senderName,
+                    "business" to config.businessName
+                )),
                 capturedFeedbackRating = feedbackRating
             )
 
             closingKeywords.any { normalized.contains(it) } -> {
                 AutoReplyDecision(
-                    replyText = """
-                        ধন্যবাদ $senderName! আমাদের সেবা আপনার সন্তুষ্টি। 🌟
-                        অনুগ্রহ করে আপনার সাম্প্রতিক সাপোর্ট অভিজ্ঞতা ১ থেকে ৫ সংখ্যায় জানান।
-                        *৫* = চমৎকার | *৪* = ভালো | *৩* = মোটামুটি | *২* = অসন্তুষ্ট | *১* = খুবই অসন্তুষ্ট
-                        আবারও প্রয়োজন হলে যোগাযোগ করুন—${config.businessName} সবসময় পাশে আছে।
-                    """.trimIndent()
+                    replyText = formatTemplate(config.closingReplyMessage, mapOf(
+                        "sender" to senderName,
+                        "business" to config.businessName
+                    ))
                 )
             }
 
             normalized == "1" || packageKeywords.any { normalized.contains(it) } -> {
                 val pkgText = config.packageSummaryLines.joinToString("\n")
                 AutoReplyDecision(
-                    replyText = """
-                        *${config.businessName} — ইন্টারনেট প্যাকেজ তালিকা*
-                        $pkgText
-                        • নতুন সংযোগ ফি: ${config.installationFee} টাকা (এককালীন)
-
-                        নতুন সংযোগ নিতে *3* লিখুন অথবা আপনার নাম ও ঠিকানা লিখে পাঠান।
-                    """.trimIndent()
+                    replyText = formatTemplate(config.packageReplyMessage, mapOf(
+                        "business" to config.businessName,
+                        "packages" to pkgText,
+                        "installationFee" to config.installationFee.toString()
+                    ))
                 )
             }
 
@@ -99,14 +96,10 @@ object AutoReplyEngine {
             normalized == "3" || newConnectionKeywords.any { normalized.contains(it) } -> {
                 val pkgText = config.packageSummaryLines.joinToString("\n")
                 AutoReplyDecision(
-                    replyText = """
-                        *নতুন ফাইবার সংযোগের তথ্য*
-                        নতুন সংযোগ চার্জ: ${config.installationFee} টাকা
-                        মাসিক প্যাকেজসমূহ:
-                        $pkgText
-
-                        সংযোগ নিতে আপনার *নাম, মোবাইল নম্বর, ঠিকানা এবং পছন্দের প্যাকেজ* লিখে পাঠান। আমরা দ্রুত যোগাযোগ করব।
-                    """.trimIndent(),
+                    replyText = formatTemplate(config.newConnectionReplyMessage, mapOf(
+                        "installationFee" to config.installationFee.toString(),
+                        "packages" to pkgText
+                    )),
                     capturedTicketCategory = TicketCategory.NEW_CONNECTION,
                     capturedSummary = text
                 )
@@ -119,12 +112,10 @@ object AutoReplyEngine {
                     "পেমেন্ট নম্বরের জন্য টেকনিশিয়ান শীঘ্রই আপনাকে জানাবেন।"
                 }
                 AutoReplyDecision(
-                    replyText = """
-                        *${config.businessName} — বিল পেমেন্ট তথ্য*
-                        $payInfo
-
-                        বিল পরিশোধের পর অনুগ্রহ করে আপনার নাম/মোবাইল নম্বর এবং ট্রানজেকশন আইডি লিখে পাঠান।
-                    """.trimIndent(),
+                    replyText = formatTemplate(config.billingReplyMessage, mapOf(
+                        "business" to config.businessName,
+                        "paymentInfo" to payInfo
+                    )),
                     capturedTicketCategory = TicketCategory.BILLING,
                     capturedSummary = text
                 )
@@ -132,10 +123,10 @@ object AutoReplyEngine {
 
             normalized == "0" || callbackKeywords.any { normalized.contains(it) } -> {
                 AutoReplyDecision(
-                    replyText = """
-                        আপনার *জরুরি কলব্যাক অনুরোধ* গ্রহণ করা হয়েছে ($senderName)।
-                        ${config.businessName}-এর টেকনিশিয়ান ব্যস্ততা শেষ হওয়া মাত্রই আপনাকে কল ব্যাক করবেন।
-                    """.trimIndent(),
+                    replyText = formatTemplate(config.callbackReplyMessage, mapOf(
+                        "sender" to senderName,
+                        "business" to config.businessName
+                    )),
                     capturedTicketCategory = TicketCategory.CALLBACK,
                     capturedSummary = text
                 )
@@ -143,10 +134,10 @@ object AutoReplyEngine {
 
             issueTriggerKeywords.any { normalized.contains(it) } -> {
                 AutoReplyDecision(
-                    replyText = """
-                        ধন্যবাদ $senderName! আপনার ইন্টারনেট সমস্যার তথ্য *${config.businessName}* সাপোর্ট সিস্টেমে রেকর্ড করা হয়েছে।
-                        যদি এলাকা বা ঠিকানা না লিখে থাকেন, অনুগ্রহ করে লিখে দিন। টেকনিশিয়ান দ্রুত আপনার লাইন চেক করে যোগাযোগ করবেন।
-                    """.trimIndent(),
+                    replyText = formatTemplate(config.issueReplyMessage, mapOf(
+                        "sender" to senderName,
+                        "business" to config.businessName
+                    )),
                     capturedTicketCategory = TicketCategory.ISSUE,
                     capturedSummary = text
                 )
@@ -173,6 +164,14 @@ object AutoReplyEngine {
                 )
             }
         }
+    }
+
+    private fun formatTemplate(template: String, values: Map<String, String>): String {
+        var formatted = template
+        values.forEach { (key, value) ->
+            formatted = formatted.replace("{$key}", value)
+        }
+        return formatted.trim()
     }
 
     private fun isSimpleGreeting(normalized: String): Boolean {

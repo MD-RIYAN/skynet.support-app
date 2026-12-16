@@ -65,6 +65,13 @@ service cloud.firestore {
              data.paymentNumber is string && data.paymentNumber.size() <= 40 &&
              data.facebookPageUrl is string && data.facebookPageUrl.size() <= 200 &&
              data.welcomeMessage is string && data.welcomeMessage.size() >= 1 && data.welcomeMessage.size() <= 1000 &&
+             (!('packageReplyMessage' in data) || (data.packageReplyMessage is string && data.packageReplyMessage.size() <= 2000)) &&
+             (!('issueReplyMessage' in data) || (data.issueReplyMessage is string && data.issueReplyMessage.size() <= 2000)) &&
+             (!('newConnectionReplyMessage' in data) || (data.newConnectionReplyMessage is string && data.newConnectionReplyMessage.size() <= 2000)) &&
+             (!('billingReplyMessage' in data) || (data.billingReplyMessage is string && data.billingReplyMessage.size() <= 2000)) &&
+             (!('callbackReplyMessage' in data) || (data.callbackReplyMessage is string && data.callbackReplyMessage.size() <= 2000)) &&
+             (!('closingReplyMessage' in data) || (data.closingReplyMessage is string && data.closingReplyMessage.size() <= 2000)) &&
+             (!('feedbackReplyMessage' in data) || (data.feedbackReplyMessage is string && data.feedbackReplyMessage.size() <= 2000)) &&
              data.autoReplyEnabled is bool &&
              data.replyWhatsAppBusiness is bool &&
              data.replyWhatsAppPersonal is bool &&
@@ -148,6 +155,9 @@ service cloud.firestore {
                          'ownerUid', 'ownerEmail', 'memberEmails', 'businessName',
                          'whatsappNumber', 'paymentNumber', 'facebookPageUrl',
                          'welcomeMessage', 'autoReplyEnabled', 'replyWhatsAppBusiness',
+                         'packageReplyMessage', 'issueReplyMessage', 'newConnectionReplyMessage',
+                         'billingReplyMessage', 'callbackReplyMessage', 'closingReplyMessage',
+                         'feedbackReplyMessage',
                          'replyWhatsAppPersonal', 'cooldownSeconds', 'installationFee',
                          'createdAt', 'updatedAt'
                        ]) &&
@@ -155,6 +165,9 @@ service cloud.firestore {
                          'ownerUid', 'ownerEmail', 'memberEmails', 'businessName',
                          'whatsappNumber', 'paymentNumber', 'facebookPageUrl',
                          'welcomeMessage', 'autoReplyEnabled', 'replyWhatsAppBusiness',
+                         'packageReplyMessage', 'issueReplyMessage', 'newConnectionReplyMessage',
+                         'billingReplyMessage', 'callbackReplyMessage', 'closingReplyMessage',
+                         'feedbackReplyMessage',
                          'replyWhatsAppPersonal', 'cooldownSeconds', 'installationFee',
                          'createdAt', 'updatedAt'
                        ]) &&
@@ -170,6 +183,9 @@ service cloud.firestore {
                        incoming().diff(existing()).affectedKeys().hasOnly([
                          'memberEmails', 'businessName', 'whatsappNumber', 'paymentNumber',
                          'facebookPageUrl', 'welcomeMessage', 'autoReplyEnabled',
+                         'packageReplyMessage', 'issueReplyMessage', 'newConnectionReplyMessage',
+                         'billingReplyMessage', 'callbackReplyMessage', 'closingReplyMessage',
+                         'feedbackReplyMessage',
                          'replyWhatsAppBusiness', 'replyWhatsAppPersonal',
                          'cooldownSeconds', 'installationFee', 'updatedAt'
                        ]);

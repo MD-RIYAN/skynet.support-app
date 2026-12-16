@@ -220,7 +220,14 @@ class SkynetViewModel(
         replyWhatsAppBusiness: Boolean,
         replyWhatsAppPersonal: Boolean,
         cooldownSeconds: Long,
-        installationFee: Long
+        installationFee: Long,
+        packageReplyMessage: String,
+        issueReplyMessage: String,
+        newConnectionReplyMessage: String,
+        billingReplyMessage: String,
+        callbackReplyMessage: String,
+        closingReplyMessage: String,
+        feedbackReplyMessage: String
     ) {
         val ws = (workspaceState.value as? UiState.Success)?.data ?: return
         viewModelScope.launch {
@@ -235,7 +242,14 @@ class SkynetViewModel(
                 replyWhatsAppBusiness = replyWhatsAppBusiness,
                 replyWhatsAppPersonal = replyWhatsAppPersonal,
                 cooldownSeconds = cooldownSeconds,
-                installationFee = installationFee
+                installationFee = installationFee,
+                packageReplyMessage = packageReplyMessage,
+                issueReplyMessage = issueReplyMessage,
+                newConnectionReplyMessage = newConnectionReplyMessage,
+                billingReplyMessage = billingReplyMessage,
+                callbackReplyMessage = callbackReplyMessage,
+                closingReplyMessage = closingReplyMessage,
+                feedbackReplyMessage = feedbackReplyMessage
             ).onSuccess {
                 _events.tryEmit("সেটিংস সফলভাবে সংরক্ষিত হয়েছে")
             }.onFailure { err ->

@@ -99,7 +99,14 @@ fun AutoReplyHomeScreen(
         replyWhatsAppBusiness: Boolean,
         replyWhatsAppPersonal: Boolean,
         cooldownSeconds: Long,
-        installationFee: Long
+        installationFee: Long,
+        packageReplyMessage: String,
+        issueReplyMessage: String,
+        newConnectionReplyMessage: String,
+        billingReplyMessage: String,
+        callbackReplyMessage: String,
+        closingReplyMessage: String,
+        feedbackReplyMessage: String
     ) -> Unit,
     onSimulateMessage: (sender: String, text: String) -> Unit,
     onOpenTicketsTab: () -> Unit,
@@ -107,6 +114,13 @@ fun AutoReplyHomeScreen(
 ) {
     val context = LocalContext.current
     var welcomeMessage by remember(workspace.id) { mutableStateOf(workspace.welcomeMessage) }
+    var packageReplyMessage by remember(workspace.id) { mutableStateOf(workspace.packageReplyMessage) }
+    var issueReplyMessage by remember(workspace.id) { mutableStateOf(workspace.issueReplyMessage) }
+    var newConnectionReplyMessage by remember(workspace.id) { mutableStateOf(workspace.newConnectionReplyMessage) }
+    var billingReplyMessage by remember(workspace.id) { mutableStateOf(workspace.billingReplyMessage) }
+    var callbackReplyMessage by remember(workspace.id) { mutableStateOf(workspace.callbackReplyMessage) }
+    var closingReplyMessage by remember(workspace.id) { mutableStateOf(workspace.closingReplyMessage) }
+    var feedbackReplyMessage by remember(workspace.id) { mutableStateOf(workspace.feedbackReplyMessage) }
     var autoReplyEnabled by remember(workspace.id) { mutableStateOf(workspace.autoReplyEnabled) }
     var replyWaBusiness by remember(workspace.id) { mutableStateOf(workspace.replyWhatsAppBusiness) }
     var replyWaPersonal by remember(workspace.id) { mutableStateOf(workspace.replyWhatsAppPersonal) }
@@ -115,6 +129,13 @@ fun AutoReplyHomeScreen(
 
     LaunchedEffect(workspace) {
         welcomeMessage = workspace.welcomeMessage
+        packageReplyMessage = workspace.packageReplyMessage
+        issueReplyMessage = workspace.issueReplyMessage
+        newConnectionReplyMessage = workspace.newConnectionReplyMessage
+        billingReplyMessage = workspace.billingReplyMessage
+        callbackReplyMessage = workspace.callbackReplyMessage
+        closingReplyMessage = workspace.closingReplyMessage
+        feedbackReplyMessage = workspace.feedbackReplyMessage
         autoReplyEnabled = workspace.autoReplyEnabled
         replyWaBusiness = workspace.replyWhatsAppBusiness
         replyWaPersonal = workspace.replyWhatsAppPersonal
@@ -503,6 +524,37 @@ fun AutoReplyHomeScreen(
                             .testTag("welcome_message_input"),
                         shape = RoundedCornerShape(14.dp)
                     )
+                    if (isAdmin) {
+                        Text("রিপ্লাই মেসেজ এডিট", style = MaterialTheme.typography.titleSmall)
+                        listOf(
+                            "প্যাকেজ ও সংযোগ রিপ্লাই" to packageReplyMessage,
+                            "ইন্টারনেট সমস্যা রিপ্লাই" to issueReplyMessage,
+                            "নতুন সংযোগ রিপ্লাই" to newConnectionReplyMessage,
+                            "বিল পেমেন্ট রিপ্লাই" to billingReplyMessage,
+                            "কলব্যাক রিপ্লাই" to callbackReplyMessage,
+                            "চ্যাট শেষ/ধন্যবাদ রিপ্লাই" to closingReplyMessage,
+                            "রেটিং ফিডব্যাক রিপ্লাই" to feedbackReplyMessage
+                        ).forEachIndexed { index, (label, value) ->
+                            val setter: (String) -> Unit = when (index) {
+                                0 -> ({ packageReplyMessage = it })
+                                1 -> ({ issueReplyMessage = it })
+                                2 -> ({ newConnectionReplyMessage = it })
+                                3 -> ({ billingReplyMessage = it })
+                                4 -> ({ callbackReplyMessage = it })
+                                5 -> ({ closingReplyMessage = it })
+                                else -> ({ feedbackReplyMessage = it })
+                            }
+                            OutlinedTextField(
+                                value = value,
+                                onValueChange = setter,
+                                label = { Text(label) },
+                                minLines = 2,
+                                maxLines = 6,
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(14.dp)
+                            )
+                        }
+                    }
 
                     if (isAdmin) {
                         Button(
@@ -517,7 +569,14 @@ fun AutoReplyHomeScreen(
                                     replyWaBusiness,
                                     replyWaPersonal,
                                     cooldownSeconds,
-                                    workspace.installationFee
+                                    workspace.installationFee,
+                                    packageReplyMessage,
+                                    issueReplyMessage,
+                                    newConnectionReplyMessage,
+                                    billingReplyMessage,
+                                    callbackReplyMessage,
+                                    closingReplyMessage,
+                                    feedbackReplyMessage
                                 )
                             },
                             modifier = Modifier

@@ -461,7 +461,14 @@ private fun SkynetMainShell(
                                             replyWhatsAppBusiness = workspace.replyWhatsAppBusiness,
                                             replyWhatsAppPersonal = workspace.replyWhatsAppPersonal,
                                             cooldownSeconds = workspace.cooldownSeconds,
-                                            installationFee = newFee
+                                            installationFee = newFee,
+                                            packageReplyMessage = workspace.packageReplyMessage,
+                                            issueReplyMessage = workspace.issueReplyMessage,
+                                            newConnectionReplyMessage = workspace.newConnectionReplyMessage,
+                                            billingReplyMessage = workspace.billingReplyMessage,
+                                            callbackReplyMessage = workspace.callbackReplyMessage,
+                                            closingReplyMessage = workspace.closingReplyMessage,
+                                            feedbackReplyMessage = workspace.feedbackReplyMessage
                                         )
                                     }
                                 )
@@ -495,7 +502,14 @@ private fun SkynetMainShell(
                                             replyWhatsAppBusiness = workspace.replyWhatsAppBusiness,
                                             replyWhatsAppPersonal = workspace.replyWhatsAppPersonal,
                                             cooldownSeconds = workspace.cooldownSeconds,
-                                            installationFee = workspace.installationFee
+                                            installationFee = workspace.installationFee,
+                                            packageReplyMessage = workspace.packageReplyMessage,
+                                            issueReplyMessage = workspace.issueReplyMessage,
+                                            newConnectionReplyMessage = workspace.newConnectionReplyMessage,
+                                            billingReplyMessage = workspace.billingReplyMessage,
+                                            callbackReplyMessage = workspace.callbackReplyMessage,
+                                            closingReplyMessage = workspace.closingReplyMessage,
+                                            feedbackReplyMessage = workspace.feedbackReplyMessage
                                         )
                                     },
                                     onSaveTeamMember = viewModel::saveTeamMember,
