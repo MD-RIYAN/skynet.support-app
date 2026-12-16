@@ -14,14 +14,24 @@ import com.example.data.local.AutoReplyLocalStore
 import com.example.data.model.AutoReplyLogEntry
 import com.example.data.model.PendingCapturedTicket
 import java.util.UUID
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
 
 class WhatsAppAutoReplyService : NotificationListenerService() {
 
     private lateinit var localStore: AutoReplyLocalStore
+    // Single thread: Gemini needs the network, and replies must stay in order (cooldown check).
+    private lateinit var worker: ExecutorService
 
     override fun onCreate() {
         super.onCreate()
         localStore = AutoReplyLocalStore(applicationContext)
+        worker = Executors.newSingleThreadExecutor()
+    }
+
+    override fun onDestroy() {
+        worker.shutdown()
+        super.onDestroy()
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification?) {
@@ -49,13 +59,36 @@ class WhatsAppAutoReplyService : NotificationListenerService() {
         val remoteInputs = replyAction.remoteInputs ?: return
         if (remoteInputs.isEmpty()) return
 
+        worker.execute {
+            try {
+                handleMessage(pkg, senderName, messageText, replyAction, remoteInputs, config)
+            } catch (e: Exception) {
+                Log.e(TAG, "Auto reply failed", e)
+            }
+        }
+    }
+
+    private fun handleMessage(
+        pkg: String,
+        senderName: String,
+        messageText: String,
+        replyAction: Notification.Action,
+        remoteInputs: Array<RemoteInput>,
+        config: com.example.data.local.CachedAutoReplyConfig
+    ) {
         val now = System.currentTimeMillis()
         val senderKey = "${pkg}_$senderName"
         if (!localStore.canReplyToSender(senderKey, now, config.cooldownSeconds)) {
             return
         }
 
-        val decision = AutoReplyEngine.evaluateMessage(senderName, messageText, config)
+        val ruleDecision = AutoReplyEngine.evaluateMessage(senderName, messageText, config)
+        val aiReply = if (ruleDecision.useAiFallback) {
+            GeminiReplyClient.generateReply(senderName, messageText, config)
+        } else {
+            null
+        }
+        val decision = if (aiReply != null) ruleDecision.copy(replyText = aiReply) else ruleDecision
 
         val sent = sendNotificationReply(replyAction, remoteInputs, decision.replyText)
         if (sent) {

@@ -6,7 +6,9 @@ import com.example.data.model.TicketCategory
 data class AutoReplyDecision(
     val replyText: String,
     val capturedTicketCategory: TicketCategory? = null,
-    val capturedSummary: String? = null
+    val capturedSummary: String? = null,
+    /** True when no keyword matched and the message is free text that Gemini may answer. */
+    val useAiFallback: Boolean = false
 )
 
 object AutoReplyEngine {
@@ -136,7 +138,8 @@ object AutoReplyEngine {
                 AutoReplyDecision(
                     replyText = menu,
                     capturedTicketCategory = if (shouldCaptureFreeText) TicketCategory.ISSUE else null,
-                    capturedSummary = if (shouldCaptureFreeText) text else null
+                    capturedSummary = if (shouldCaptureFreeText) text else null,
+                    useAiFallback = shouldCaptureFreeText
                 )
             }
         }

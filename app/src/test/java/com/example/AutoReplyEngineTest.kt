@@ -62,4 +62,12 @@ class AutoReplyEngineTest {
         assertEquals("8801712345678", ExternalIntents.normalizeBdWhatsAppNumber("01712-345678"))
         assertEquals("8801712345678", ExternalIntents.normalizeBdWhatsAppNumber("+8801712345678"))
     }
+
+    @Test
+    fun longFreeTextUsesAiFallbackButKeywordAndGreetingDoNot() {
+        assertTrue(AutoReplyEngine.evaluateMessage("রাহিম", "আমার বাসায় কি আপনাদের লাইন আছে জানতে চাই", defaultConfig).useAiFallback)
+        assertEquals(false, AutoReplyEngine.evaluateMessage("রাহিম", "Hi", defaultConfig).useAiFallback)
+        assertEquals(false, AutoReplyEngine.evaluateMessage("রাহিম", "1", defaultConfig).useAiFallback)
+        assertEquals(false, AutoReplyEngine.evaluateMessage("রাহিম", "মিরপুর ১০ রাউটারে লাল বাতি জ্বলছে", defaultConfig).useAiFallback)
+    }
 }
