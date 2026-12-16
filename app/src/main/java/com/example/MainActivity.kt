@@ -238,9 +238,9 @@ private fun SkynetMainShell(
         !restrictedToTickets || it.index == 1 || it.index == 3 || it.index == 5
     }
 
-    var selectedTab by remember { mutableIntStateOf(if (restrictedToTickets) 1 else 0) }
-    BackHandler(enabled = selectedTab != 0 && !restrictedToTickets) {
-        selectedTab = 0
+    var selectedTab by remember { mutableIntStateOf(1) }
+    BackHandler(enabled = selectedTab != 1) {
+        selectedTab = 1
     }
     var isNotificationAccessEnabled by remember {
         mutableStateOf(WhatsAppAutoReplyService.isNotificationAccessEnabled(context))
