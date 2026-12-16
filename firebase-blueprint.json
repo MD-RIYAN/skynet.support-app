@@ -1,0 +1,175 @@
+{
+  "entities": {
+    "TeamWorkspace": {
+      "title": "TeamWorkspace",
+      "description": "Shared Skynet Broadband Network workspace owned by an Admin with team member access list, WhatsApp Business auto-reply config, and contact links.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string" },
+        "ownerEmail": { "type": "string" },
+        "memberEmails": { "type": "array", "description": "Lowercase verified emails allowed to access this workspace (max 25)." },
+        "businessName": { "type": "string" },
+        "whatsappNumber": { "type": "string" },
+        "paymentNumber": { "type": "string" },
+        "facebookPageUrl": { "type": "string" },
+        "welcomeMessage": { "type": "string" },
+        "autoReplyEnabled": { "type": "boolean" },
+        "replyWhatsAppBusiness": { "type": "boolean" },
+        "replyWhatsAppPersonal": { "type": "boolean" },
+        "cooldownSeconds": { "type": "integer" },
+        "installationFee": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerUid",
+        "ownerEmail",
+        "memberEmails",
+        "businessName",
+        "whatsappNumber",
+        "paymentNumber",
+        "facebookPageUrl",
+        "welcomeMessage",
+        "autoReplyEnabled",
+        "replyWhatsAppBusiness",
+        "replyWhatsAppPersonal",
+        "cooldownSeconds",
+        "installationFee",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TeamMember": {
+      "title": "TeamMember",
+      "description": "Technician or support staff member added by the Admin to receive support ticket assignments.",
+      "type": "object",
+      "properties": {
+        "workspaceId": { "type": "string" },
+        "ownerUid": { "type": "string" },
+        "memberEmails": { "type": "array" },
+        "name": { "type": "string" },
+        "phone": { "type": "string" },
+        "email": { "type": "string" },
+        "area": { "type": "string" },
+        "role": { "type": "string", "enum": ["ADMIN", "TECHNICIAN"] },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["workspaceId", "ownerUid", "memberEmails", "name", "phone", "email", "area", "role", "active", "createdAt", "updatedAt"]
+    },
+    "IspPackage": {
+      "title": "IspPackage",
+      "description": "Fiber internet speed package and monthly pricing.",
+      "type": "object",
+      "properties": {
+        "workspaceId": { "type": "string" },
+        "ownerUid": { "type": "string" },
+        "memberEmails": { "type": "array" },
+        "name": { "type": "string" },
+        "speedMbps": { "type": "integer" },
+        "priceBdt": { "type": "integer" },
+        "description": { "type": "string" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["workspaceId", "ownerUid", "memberEmails", "name", "speedMbps", "priceBdt", "description", "active", "createdAt", "updatedAt"]
+    },
+    "SupportTicket": {
+      "title": "SupportTicket",
+      "description": "Customer support request or new fiber connection lead with team member assignment visible to the team.",
+      "type": "object",
+      "properties": {
+        "workspaceId": { "type": "string" },
+        "ownerUid": { "type": "string" },
+        "memberEmails": { "type": "array" },
+        "customerName": { "type": "string" },
+        "customerPhone": { "type": "string" },
+        "area": { "type": "string" },
+        "issueSummary": { "type": "string" },
+        "category": { "type": "string", "enum": ["ISSUE", "NEW_CONNECTION", "CALLBACK", "BILLING"] },
+        "status": { "type": "string", "enum": ["OPEN", "IN_PROGRESS", "RESOLVED"] },
+        "source": { "type": "string", "enum": ["WHATSAPP_AUTO", "MANUAL"] },
+        "assignedMemberId": { "type": "string" },
+        "assignedMemberName": { "type": "string" },
+        "assignedMemberEmail": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "workspaceId",
+        "ownerUid",
+        "memberEmails",
+        "customerName",
+        "customerPhone",
+        "area",
+        "issueSummary",
+        "category",
+        "status",
+        "source",
+        "assignedMemberId",
+        "assignedMemberName",
+        "assignedMemberEmail",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CustomerSubscriber": {
+      "title": "CustomerSubscriber",
+      "description": "Broadband subscriber record with monthly package fee and bill reminder status.",
+      "type": "object",
+      "properties": {
+        "workspaceId": { "type": "string" },
+        "ownerUid": { "type": "string" },
+        "memberEmails": { "type": "array" },
+        "name": { "type": "string" },
+        "phone": { "type": "string" },
+        "area": { "type": "string" },
+        "packageName": { "type": "string" },
+        "monthlyFeeBdt": { "type": "integer" },
+        "billingDay": { "type": "integer" },
+        "billStatus": { "type": "string", "enum": ["DUE", "PAID"] },
+        "lastRemindedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "workspaceId",
+        "ownerUid",
+        "memberEmails",
+        "name",
+        "phone",
+        "area",
+        "packageName",
+        "monthlyFeeBdt",
+        "billingDay",
+        "billStatus",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/workspaces/{workspaceId}": {
+      "schema": { "$ref": "#/entities/TeamWorkspace" },
+      "description": "Shared ISP team workspace and auto-reply settings."
+    },
+    "/workspaces/{workspaceId}/team_members/{memberId}": {
+      "schema": { "$ref": "#/entities/TeamMember" },
+      "description": "Technicians added by the Admin for support assignment."
+    },
+    "/workspaces/{workspaceId}/packages/{packageId}": {
+      "schema": { "$ref": "#/entities/IspPackage" },
+      "description": "Fiber internet speed packages managed by the Admin."
+    },
+    "/workspaces/{workspaceId}/tickets/{ticketId}": {
+      "schema": { "$ref": "#/entities/SupportTicket" },
+      "description": "Shared customer support tickets showing assignee and status."
+    },
+    "/workspaces/{workspaceId}/customers/{customerId}": {
+      "schema": { "$ref": "#/entities/CustomerSubscriber" },
+      "description": "Broadband subscribers and monthly bill reminder records."
+    }
+  }
+}

@@ -1,0 +1,316 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function hasVerifiedEmail() {
+      return isSignedIn() &&
+             request.auth.token.email is string &&
+             request.auth.token.email_verified == true;
+    }
+
+    function userEmail() {
+      return request.auth.token.email.lower();
+    }
+
+    function isBootstrappedAdmin() {
+      return hasVerifiedEmail() && userEmail() == 'mdriyanrahman420@gmail.com';
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidMemberEmails(list) {
+      return list is list &&
+             list.size() >= 1 &&
+             list.size() <= 25 &&
+             list[0] is string;
+    }
+
+    function isDocMember(data) {
+      return isSignedIn() && (
+        data.ownerUid == request.auth.uid ||
+        (hasVerifiedEmail() && userEmail() in data.memberEmails)
+      );
+    }
+
+    function isDocAdmin(data) {
+      return isSignedIn() && (
+        data.ownerUid == request.auth.uid ||
+        isBootstrappedAdmin()
+      );
+    }
+
+    function isValidWorkspace(data) {
+      return data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128 &&
+             data.ownerEmail is string && data.ownerEmail.size() >= 3 && data.ownerEmail.size() <= 120 &&
+             isValidMemberEmails(data.memberEmails) &&
+             data.businessName is string && data.businessName.size() >= 1 && data.businessName.size() <= 80 &&
+             data.whatsappNumber is string && data.whatsappNumber.size() <= 25 &&
+             data.paymentNumber is string && data.paymentNumber.size() <= 40 &&
+             data.facebookPageUrl is string && data.facebookPageUrl.size() <= 200 &&
+             data.welcomeMessage is string && data.welcomeMessage.size() >= 1 && data.welcomeMessage.size() <= 1000 &&
+             data.autoReplyEnabled is bool &&
+             data.replyWhatsAppBusiness is bool &&
+             data.replyWhatsAppPersonal is bool &&
+             data.cooldownSeconds is int && data.cooldownSeconds >= 5 && data.cooldownSeconds <= 3600 &&
+             data.installationFee is int && data.installationFee >= 0 && data.installationFee <= 100000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidTeamMember(data, workspaceId) {
+      return data.workspaceId is string && data.workspaceId == workspaceId &&
+             data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128 &&
+             isValidMemberEmails(data.memberEmails) &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+             data.phone is string && data.phone.size() <= 30 &&
+             data.email is string && data.email.size() <= 120 &&
+             data.area is string && data.area.size() <= 120 &&
+             data.role in ['ADMIN', 'TECHNICIAN'] &&
+             data.active is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidIspPackage(data, workspaceId) {
+      return data.workspaceId is string && data.workspaceId == workspaceId &&
+             data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128 &&
+             isValidMemberEmails(data.memberEmails) &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+             data.speedMbps is int && data.speedMbps >= 1 && data.speedMbps <= 10000 &&
+             data.priceBdt is int && data.priceBdt >= 0 && data.priceBdt <= 100000 &&
+             data.description is string && data.description.size() <= 200 &&
+             data.active is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidSupportTicket(data, workspaceId) {
+      return data.workspaceId is string && data.workspaceId == workspaceId &&
+             data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128 &&
+             isValidMemberEmails(data.memberEmails) &&
+             data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 80 &&
+             data.customerPhone is string && data.customerPhone.size() <= 30 &&
+             data.area is string && data.area.size() <= 120 &&
+             data.issueSummary is string && data.issueSummary.size() >= 1 && data.issueSummary.size() <= 500 &&
+             data.category in ['ISSUE', 'NEW_CONNECTION', 'CALLBACK', 'BILLING'] &&
+             data.status in ['OPEN', 'IN_PROGRESS', 'RESOLVED'] &&
+             data.source in ['WHATSAPP_AUTO', 'MANUAL'] &&
+             data.assignedMemberId is string && data.assignedMemberId.size() <= 128 &&
+             data.assignedMemberName is string && data.assignedMemberName.size() <= 80 &&
+             data.assignedMemberEmail is string && data.assignedMemberEmail.size() <= 120 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCustomer(data, workspaceId) {
+      return data.workspaceId is string && data.workspaceId == workspaceId &&
+             data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128 &&
+             isValidMemberEmails(data.memberEmails) &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+             data.phone is string && data.phone.size() >= 1 && data.phone.size() <= 30 &&
+             data.area is string && data.area.size() <= 120 &&
+             data.packageName is string && data.packageName.size() >= 1 && data.packageName.size() <= 80 &&
+             data.monthlyFeeBdt is int && data.monthlyFeeBdt >= 0 && data.monthlyFeeBdt <= 100000 &&
+             data.billingDay is int && data.billingDay >= 1 && data.billingDay <= 31 &&
+             data.billStatus in ['DUE', 'PAID'] &&
+             (!('lastRemindedAt' in data) || data.lastRemindedAt == null || (data.lastRemindedAt is timestamp && data.lastRemindedAt <= request.time)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /workspaces/{workspaceId} {
+      allow get: if isValidId(workspaceId) && isDocMember(existing());
+      allow list: if hasVerifiedEmail() && userEmail() in resource.data.memberEmails;
+
+      allow create: if isValidId(workspaceId) &&
+                       hasVerifiedEmail() &&
+                       incoming().ownerUid == request.auth.uid &&
+                       incoming().ownerEmail == userEmail() &&
+                       userEmail() in incoming().memberEmails &&
+                       incoming().keys().hasAll([
+                         'ownerUid', 'ownerEmail', 'memberEmails', 'businessName',
+                         'whatsappNumber', 'paymentNumber', 'facebookPageUrl',
+                         'welcomeMessage', 'autoReplyEnabled', 'replyWhatsAppBusiness',
+                         'replyWhatsAppPersonal', 'cooldownSeconds', 'installationFee',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'ownerUid', 'ownerEmail', 'memberEmails', 'businessName',
+                         'whatsappNumber', 'paymentNumber', 'facebookPageUrl',
+                         'welcomeMessage', 'autoReplyEnabled', 'replyWhatsAppBusiness',
+                         'replyWhatsAppPersonal', 'cooldownSeconds', 'installationFee',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidWorkspace(incoming());
+
+      allow update: if isValidId(workspaceId) &&
+                       isDocAdmin(existing()) &&
+                       incoming().ownerUid == existing().ownerUid &&
+                       incoming().ownerEmail == existing().ownerEmail &&
+                       incoming().createdAt == existing().createdAt &&
+                       existing().ownerEmail in incoming().memberEmails &&
+                       isValidWorkspace(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'memberEmails', 'businessName', 'whatsappNumber', 'paymentNumber',
+                         'facebookPageUrl', 'welcomeMessage', 'autoReplyEnabled',
+                         'replyWhatsAppBusiness', 'replyWhatsAppPersonal',
+                         'cooldownSeconds', 'installationFee', 'updatedAt'
+                       ]);
+
+      allow delete: if isValidId(workspaceId) && isDocAdmin(existing());
+
+      match /team_members/{memberId} {
+        allow get: if isValidId(workspaceId) && isValidId(memberId) && isDocMember(existing());
+        allow list: if isValidId(workspaceId) && hasVerifiedEmail() && userEmail() in resource.data.memberEmails;
+
+        allow create: if isValidId(workspaceId) && isValidId(memberId) &&
+                         hasVerifiedEmail() &&
+                         incoming().ownerUid == request.auth.uid &&
+                         userEmail() in incoming().memberEmails &&
+                         exists(/databases/$(database)/documents/workspaces/$(workspaceId)) &&
+                         get(/databases/$(database)/documents/workspaces/$(workspaceId)).data.ownerUid == request.auth.uid &&
+                         incoming().keys().hasAll(['workspaceId', 'ownerUid', 'memberEmails', 'name', 'phone', 'email', 'area', 'role', 'active', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['workspaceId', 'ownerUid', 'memberEmails', 'name', 'phone', 'email', 'area', 'role', 'active', 'createdAt', 'updatedAt']) &&
+                         isValidTeamMember(incoming(), workspaceId);
+
+        allow update: if isValidId(workspaceId) && isValidId(memberId) &&
+                         isDocAdmin(existing()) &&
+                         incoming().workspaceId == existing().workspaceId &&
+                         incoming().ownerUid == existing().ownerUid &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTeamMember(incoming(), workspaceId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['memberEmails', 'name', 'phone', 'email', 'area', 'role', 'active', 'updatedAt']);
+
+        allow delete: if isValidId(workspaceId) && isValidId(memberId) && isDocAdmin(existing());
+      }
+
+      match /packages/{packageId} {
+        allow get: if isValidId(workspaceId) && isValidId(packageId) && isDocMember(existing());
+        allow list: if isValidId(workspaceId) && hasVerifiedEmail() && userEmail() in resource.data.memberEmails;
+
+        allow create: if isValidId(workspaceId) && isValidId(packageId) &&
+                         hasVerifiedEmail() &&
+                         incoming().ownerUid == request.auth.uid &&
+                         userEmail() in incoming().memberEmails &&
+                         exists(/databases/$(database)/documents/workspaces/$(workspaceId)) &&
+                         get(/databases/$(database)/documents/workspaces/$(workspaceId)).data.ownerUid == request.auth.uid &&
+                         incoming().keys().hasAll(['workspaceId', 'ownerUid', 'memberEmails', 'name', 'speedMbps', 'priceBdt', 'description', 'active', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['workspaceId', 'ownerUid', 'memberEmails', 'name', 'speedMbps', 'priceBdt', 'description', 'active', 'createdAt', 'updatedAt']) &&
+                         isValidIspPackage(incoming(), workspaceId);
+
+        allow update: if isValidId(workspaceId) && isValidId(packageId) &&
+                         isDocAdmin(existing()) &&
+                         incoming().workspaceId == existing().workspaceId &&
+                         incoming().ownerUid == existing().ownerUid &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidIspPackage(incoming(), workspaceId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['memberEmails', 'name', 'speedMbps', 'priceBdt', 'description', 'active', 'updatedAt']);
+
+        allow delete: if isValidId(workspaceId) && isValidId(packageId) && isDocAdmin(existing());
+      }
+
+      match /tickets/{ticketId} {
+        allow get: if isValidId(workspaceId) && isValidId(ticketId) && isDocMember(existing());
+        allow list: if isValidId(workspaceId) && hasVerifiedEmail() && userEmail() in resource.data.memberEmails;
+
+        allow create: if isValidId(workspaceId) && isValidId(ticketId) &&
+                         hasVerifiedEmail() &&
+                         userEmail() in incoming().memberEmails &&
+                         exists(/databases/$(database)/documents/workspaces/$(workspaceId)) &&
+                         userEmail() in get(/databases/$(database)/documents/workspaces/$(workspaceId)).data.memberEmails &&
+                         incoming().ownerUid == get(/databases/$(database)/documents/workspaces/$(workspaceId)).data.ownerUid &&
+                         incoming().keys().hasAll([
+                           'workspaceId', 'ownerUid', 'memberEmails', 'customerName', 'customerPhone',
+                           'area', 'issueSummary', 'category', 'status', 'source',
+                           'assignedMemberId', 'assignedMemberName', 'assignedMemberEmail',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'workspaceId', 'ownerUid', 'memberEmails', 'customerName', 'customerPhone',
+                           'area', 'issueSummary', 'category', 'status', 'source',
+                           'assignedMemberId', 'assignedMemberName', 'assignedMemberEmail',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidSupportTicket(incoming(), workspaceId);
+
+        allow update: if isValidId(workspaceId) && isValidId(ticketId) &&
+                         isValidSupportTicket(incoming(), workspaceId) &&
+                         incoming().workspaceId == existing().workspaceId &&
+                         incoming().ownerUid == existing().ownerUid &&
+                         incoming().source == existing().source &&
+                         incoming().createdAt == existing().createdAt &&
+                         (
+                           (isDocAdmin(existing()) && (
+                             (existing().status != 'RESOLVED' &&
+                              incoming().diff(existing()).affectedKeys().hasOnly([
+                                'memberEmails', 'customerName', 'customerPhone', 'area', 'issueSummary',
+                                'category', 'status', 'assignedMemberId', 'assignedMemberName',
+                                'assignedMemberEmail', 'updatedAt'
+                              ])) ||
+                             (incoming().diff(existing()).affectedKeys().hasOnly(['memberEmails', 'updatedAt']))
+                           )) ||
+                           (isDocMember(existing()) &&
+                            existing().status != 'RESOLVED' &&
+                            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+                         );
+
+        allow delete: if isValidId(workspaceId) && isValidId(ticketId) && isDocAdmin(existing());
+      }
+
+      match /customers/{customerId} {
+        allow get: if isValidId(workspaceId) && isValidId(customerId) && isDocMember(existing());
+        allow list: if isValidId(workspaceId) && hasVerifiedEmail() && userEmail() in resource.data.memberEmails;
+
+        allow create: if isValidId(workspaceId) && isValidId(customerId) &&
+                         hasVerifiedEmail() &&
+                         userEmail() in incoming().memberEmails &&
+                         exists(/databases/$(database)/documents/workspaces/$(workspaceId)) &&
+                         userEmail() in get(/databases/$(database)/documents/workspaces/$(workspaceId)).data.memberEmails &&
+                         incoming().ownerUid == get(/databases/$(database)/documents/workspaces/$(workspaceId)).data.ownerUid &&
+                         incoming().keys().hasAll([
+                           'workspaceId', 'ownerUid', 'memberEmails', 'name', 'phone', 'area',
+                           'packageName', 'monthlyFeeBdt', 'billingDay', 'billStatus', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'workspaceId', 'ownerUid', 'memberEmails', 'name', 'phone', 'area',
+                           'packageName', 'monthlyFeeBdt', 'billingDay', 'billStatus', 'lastRemindedAt', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidCustomer(incoming(), workspaceId);
+
+        allow update: if isValidId(workspaceId) && isValidId(customerId) &&
+                         isDocMember(existing()) &&
+                         incoming().workspaceId == existing().workspaceId &&
+                         incoming().ownerUid == existing().ownerUid &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidCustomer(incoming(), workspaceId) &&
+                         (
+                           (isDocAdmin(existing()) &&
+                            incoming().diff(existing()).affectedKeys().hasOnly([
+                              'memberEmails', 'name', 'phone', 'area', 'packageName',
+                              'monthlyFeeBdt', 'billingDay', 'billStatus', 'lastRemindedAt', 'updatedAt'
+                            ])) ||
+                           (incoming().diff(existing()).affectedKeys().hasOnly(['billStatus', 'lastRemindedAt', 'updatedAt']))
+                         );
+
+        allow delete: if isValidId(workspaceId) && isValidId(customerId) && isDocAdmin(existing());
+      }
+    }
+  }
+}

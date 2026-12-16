@@ -1,0 +1,76 @@
+{
+  "project_info": {
+    "project_number": "866018183651",
+    "project_id": "skynet-support",
+    "storage_bucket": "skynet-support.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:866018183651:android:ab6410a4efc26f5f7bb8d6",
+        "android_client_info": {
+          "package_name": "com.aistudio.skynetbot.qmxkrt"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "866018183651-rsmu02nu14607ouj9fqkocolso5js1nb.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCQKx7ZkWUJAECbYXt33UqnA1r0mUJ3sK8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "866018183651-mob1boik7m5dnlol3skpbcgqjh7noo2f.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:866018183651:android:b980f677281324ec7bb8d6",
+        "android_client_info": {
+          "package_name": "com.aistudio.skynetsupport.rxkpvm"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "866018183651-t1a9do2amvvel1s97gscdjrorosqic3v.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.aistudio.skynetsupport.rxkpvm",
+            "certificate_hash": "07f57909f95fc09244aa9a2b2ee671617acb6fcc"
+          }
+        },
+        {
+          "client_id": "866018183651-rsmu02nu14607ouj9fqkocolso5js1nb.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCQKx7ZkWUJAECbYXt33UqnA1r0mUJ3sK8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "866018183651-mob1boik7m5dnlol3skpbcgqjh7noo2f.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
