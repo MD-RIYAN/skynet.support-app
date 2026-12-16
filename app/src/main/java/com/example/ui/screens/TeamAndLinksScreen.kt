@@ -85,7 +85,11 @@ fun TeamAndLinksScreen(
         email: String,
         area: String,
         active: Boolean,
-        password: String
+        password: String,
+        designation: String,
+        salary: Long,
+        promotionStatus: String,
+        promotionNote: String
     ) -> Unit,
     onDeleteTeamMember: (TeamMember) -> Unit,
     onShowMessage: (String) -> Unit,
@@ -265,6 +269,13 @@ fun TeamAndLinksScreen(
                                 text = "কাস্টমার রেটিং: ${"%.1f".format(java.util.Locale("bn", "BD"), member.ratingAverage)} / ৫ (${member.ratingCount}টি)",
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                        if (isAdmin) {
+                            Text(
+                                text = "${member.designation} • বেতন: ${member.salary} টাকা • ${member.promotionStatus}",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
@@ -546,8 +557,8 @@ fun TeamAndLinksScreen(
                 showAddMemberDialog = false
                 editingMember = null
             },
-            onSave = { name, phone, email, area, active, password ->
-                onSaveTeamMember(editingMember?.id, name, phone, email, area, active, password)
+            onSave = { name, phone, email, area, active, password, designation, salary, promotionStatus, promotionNote ->
+                onSaveTeamMember(editingMember?.id, name, phone, email, area, active, password, designation, salary, promotionStatus, promotionNote)
                 showAddMemberDialog = false
                 editingMember = null
             }
@@ -559,7 +570,7 @@ fun TeamAndLinksScreen(
 private fun TeamMemberEditorDialog(
     existing: TeamMember?,
     onDismiss: () -> Unit,
-    onSave: (name: String, phone: String, email: String, area: String, active: Boolean, password: String) -> Unit
+    onSave: (name: String, phone: String, email: String, area: String, active: Boolean, password: String, designation: String, salary: Long, promotionStatus: String, promotionNote: String) -> Unit
 ) {
     var name by remember { mutableStateOf(existing?.name ?: "") }
     var phone by remember { mutableStateOf(existing?.phone ?: "") }
@@ -567,6 +578,10 @@ private fun TeamMemberEditorDialog(
     var area by remember { mutableStateOf(existing?.area ?: "") }
     var active by remember { mutableStateOf(existing?.active ?: true) }
     var password by remember { mutableStateOf("") }
+    var designation by remember { mutableStateOf(existing?.designation ?: "টেকনিশিয়ান") }
+    var salaryText by remember { mutableStateOf(if ((existing?.salary ?: 0L) > 0L) existing?.salary.toString() else "") }
+    var promotionStatus by remember { mutableStateOf(existing?.promotionStatus ?: "সমীক্ষাধীন") }
+    var promotionNote by remember { mutableStateOf(existing?.promotionNote ?: "") }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -614,6 +629,34 @@ private fun TeamMemberEditorDialog(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
+                OutlinedTextField(
+                    value = designation,
+                    onValueChange = { designation = it },
+                    label = { Text("পদবী") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = salaryText,
+                    onValueChange = { salaryText = it.filter(Char::isDigit) },
+                    label = { Text("মাসিক বেতন (টাকা)") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = promotionStatus,
+                    onValueChange = { promotionStatus = it },
+                    label = { Text("পদোন্নতি অবস্থা") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = promotionNote,
+                    onValueChange = { promotionNote = it },
+                    label = { Text("এডমিন নোট") },
+                    modifier = Modifier.fillMaxWidth()
+                )
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -628,7 +671,18 @@ private fun TeamMemberEditorDialog(
             Button(
                 onClick = {
                     if (name.isNotBlank() && (existing != null || (phone.isNotBlank() && password.length >= 6))) {
-                        onSave(name, phone, email, area, active, password)
+                        onSave(
+                            name,
+                            phone,
+                            email,
+                            area,
+                            active,
+                            password,
+                            designation,
+                            salaryText.toLongOrNull() ?: 0L,
+                            promotionStatus,
+                            promotionNote
+                        )
                     }
                 },
                 enabled = name.isNotBlank() && (existing != null || (phone.isNotBlank() && password.length >= 6))

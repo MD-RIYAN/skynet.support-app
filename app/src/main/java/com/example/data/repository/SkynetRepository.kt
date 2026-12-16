@@ -320,7 +320,11 @@ class SkynetRepository(
         active: Boolean,
         loginEmail: String = "",
         whatsappNumber: String = "",
-        facebookPageUrl: String = ""
+        facebookPageUrl: String = "",
+        designation: String = "টেকনিশিয়ান",
+        salary: Long = 0L,
+        promotionStatus: String = "সমীক্ষাধীন",
+        promotionNote: String = ""
     ): Result<Unit> {
         val path = "workspaces/${workspace.id}/team_members/${memberId ?: "new"}"
         return try {
@@ -356,6 +360,10 @@ class SkynetRepository(
                         "area" to area.trim().take(120),
                         "role" to MemberRole.TECHNICIAN.name,
                         "active" to active,
+                        "designation" to designation.trim().take(80),
+                        "salary" to salary.coerceIn(0L, 10000000L),
+                        "promotionStatus" to promotionStatus.trim().take(40),
+                        "promotionNote" to promotionNote.trim().take(300),
                         "createdAt" to FieldValue.serverTimestamp(),
                         "updatedAt" to FieldValue.serverTimestamp()
                     )
@@ -373,6 +381,10 @@ class SkynetRepository(
                         "facebookPageUrl" to facebookPageUrl.trim().take(200),
                         "area" to area.trim().take(120),
                         "active" to active,
+                        "designation" to designation.trim().take(80),
+                        "salary" to salary.coerceIn(0L, 10000000L),
+                        "promotionStatus" to promotionStatus.trim().take(40),
+                        "promotionNote" to promotionNote.trim().take(300),
                         "updatedAt" to FieldValue.serverTimestamp()
                     )
                 )

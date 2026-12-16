@@ -145,6 +145,27 @@ fun ProfileScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
+                    Text(
+                        text = "পদবী: ${member?.designation?.ifBlank { "টেকনিশিয়ান" } ?: "টেকনিশিয়ান"}",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = "মাসিক বেতন: ${(member?.salary ?: 0L).toString()} টাকা",
+                        style = MaterialTheme.typography.titleSmall
+                    )
+                    Text(
+                        text = "পদোন্নতি: ${member?.promotionStatus?.ifBlank { "সমীক্ষাধীন" } ?: "সমীক্ষাধীন"}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    if (!member?.promotionNote.isNullOrBlank()) {
+                        Text(
+                            text = "এডমিন নোট: ${member?.promotionNote}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
             }
         }

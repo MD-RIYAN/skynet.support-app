@@ -289,7 +289,11 @@ class SkynetViewModel(
         email: String,
         area: String,
         active: Boolean,
-        password: String = ""
+        password: String = "",
+        designation: String = "টেকনিশিয়ান",
+        salary: Long = 0L,
+        promotionStatus: String = "সমীক্ষাধীন",
+        promotionNote: String = ""
     ) {
         val ws = (workspaceState.value as? UiState.Success)?.data ?: return
         viewModelScope.launch {
@@ -309,7 +313,13 @@ class SkynetViewModel(
                 email,
                 area,
                 active,
-                loginEmail
+                loginEmail,
+                "",
+                "",
+                designation,
+                salary,
+                promotionStatus,
+                promotionNote
             )
                 .onSuccess {
                     _events.tryEmit(if (memberId == null) "নতুন টিম মেম্বার যোগ করা হয়েছে" else "টিম মেম্বার আপডেট হয়েছে")
