@@ -129,7 +129,7 @@ class MainActivity : ComponentActivity() {
                                     style = MaterialTheme.typography.titleLarge
                                 )
                                 Text(
-                                    text = "এই APK বিল্ড করার সময় google-services.json যোগ করা হয়নি। GitHub repository-র Secrets-এ GOOGLE_SERVICES_JSON দিয়ে আবার বিল্ড করুন।",
+                                    text = "এই APK-তে Firebase configuration নেই। google-services.json ফাইলটি app/ ফোল্ডারে যোগ করে আবার build করুন।",
                                     style = MaterialTheme.typography.bodyMedium,
                                     modifier = Modifier.padding(top = 12.dp)
                                 )
